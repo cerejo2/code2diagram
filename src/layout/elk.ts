@@ -19,6 +19,8 @@ export interface ElkInputEdge {
 }
 
 export interface ElkPlacementOptions {
+  /** 'stress' places connected tables close together in 2D, ignoring direction (overlaps are removed afterwards). */
+  algorithm?: 'layered' | 'stress';
   direction?: 'DOWN' | 'RIGHT';
   nodeSpacing?: number;
   layerSpacing?: number;
@@ -37,7 +39,8 @@ export async function placeWithElk(
   opts: ElkPlacementOptions = {},
 ): Promise<Map<string, Rect>> {
   const layoutOptions: LayoutOptions = {
-    'elk.algorithm': 'layered',
+    'elk.algorithm': opts.algorithm ?? 'layered',
+    'elk.stress.desiredEdgeLength': String((opts.layerSpacing ?? 80) + 160),
     'elk.direction': opts.direction ?? 'DOWN',
     'elk.randomSeed': '1',
     'elk.spacing.nodeNode': String(opts.nodeSpacing ?? 56),

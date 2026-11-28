@@ -59,6 +59,10 @@ function strategiesFor(kind: DiagramKind): Strategy[] {
         elk: { direction: 'RIGHT', nodePlacement: 'NETWORK_SIMPLEX', nodeSpacing: 48, layerSpacing: 96 },
       },
       ...down.slice(0, 3),
+      // Tables drawn by hand in SSMS sit in a compact 2D block, not in layers.
+      ...(kind === 'sql.ssms' || kind === 'sql.crowsfoot'
+        ? [{ name: 'elk:stress', elk: { algorithm: 'stress' as const, nodeSpacing: 64, layerSpacing: 64 } }]
+        : []),
     ];
   }
   return down;
@@ -90,7 +94,12 @@ async function graphLayout(input: LayoutInput, s: Strategy): Promise<Layout> {
       layerEdges.filter((e) => set.has(e.source) && set.has(e.target)),
       { ...s.elk, last },
     );
-    if ((s.elk.direction ?? 'DOWN') === 'DOWN') polishRows(placed, tree, gap, s.elk.layerSpacing ?? 80);
+    if (s.elk.algorithm === 'stress') {
+      // Stress treats nodes as points: line them up in rows and push overlaps apart.
+      const rows = rowsOf(placed);
+      alignRows(placed, rows, gap);
+      for (const row of rows) compactRow(placed, row, gap);
+    } else if ((s.elk.direction ?? 'DOWN') === 'DOWN') polishRows(placed, tree, gap, s.elk.layerSpacing ?? 80);
     parts.push(placed);
   }
   const all = parts.length > 1 ? packComponents(parts, gap + 16) : (parts[0] ?? new Map<string, Rect>());
