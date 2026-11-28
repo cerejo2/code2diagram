@@ -8,12 +8,12 @@ Esquadro is a static web app. All analysis and layout run in the browser; there 
 files (folder, zip, paste, GitHub)
   → detect language (extension, shebang)          src/analyzers/index.ts
   → analyzer → DiagramModel                       src/analyzers/<lang>/
-  → layout candidates → score → best              src/layout/          (Phase 2)
-  → SVG render (themes, notations)                src/render/          (Phase 2)
+  → layout candidates → score → best              src/layout/
+  → scene (themes, notations) → SVG / React       src/render/, src/app/Canvas.tsx
   → editor, exports                               src/app/, src/export/ (Phases 3–4)
 ```
 
-Analysis and layout will run in a Web Worker so the UI never freezes.
+The Phase 2 preview page runs analysis and layout on the main thread (a few hundred ms for the public examples). Phase 3 moves both into a Web Worker so the editor never freezes.
 
 ## Contracts
 
@@ -81,6 +81,32 @@ Every `#if` branch is analysed and macros are not expanded; an info diagnostic s
 ## SQL analyzer
 
 `src/analyzers/sql/` does not use tree-sitter: generic SQL grammars handle T-SQL batches, `[names]` and `IDENTITY` poorly. A hand-written tokenizer and a tolerant recursive-descent parser read `CREATE TABLE`, `ALTER TABLE ... ADD` and `CREATE VIEW` in T-SQL, MySQL, PostgreSQL and SQLite, and skip everything else up to the next `;` or `GO`. `resolve.ts` links each foreign key to its table and columns. `build.ts` draws the relational, SSMS and crow's foot diagrams; `chen.ts` undoes the ER-to-relational mapping taught in FBD (weak entities from a PK that contains an FK, M:N relationships from tables whose PK is two FKs). A table that holds only an FK and one value, with both in its PK and nothing pointing at it (`TELEFONE(func, numero)`), folds back into a multivalued attribute of its owner, as FBD maps it.
+
+## Layout
+
+ELK places, we route. `src/layout/elk.ts` asks elkjs (layered, or stress for SQL Server tables) only for node positions; its edge routes are thrown away, because the polish step moves nodes afterwards and the lines must match the final positions.
+
+1. **Placement.** Several strategies per diagram kind (`candidates.ts`): layered DOWN with Brandes-Köpf, network simplex, model order and linear segments; RIGHT variants for dependency and table diagrams; a stress layout for SQL Server and crow's foot, whose rows are then aligned and pushed apart. Connected components are laid out apart and packed (`polish.ts`) at the row width whose bounding box is closest to 16:10.
+2. **Polish** (`polish.ts`), what a person does after the automatic pass: rows aligned at the top, siblings of one parent given the same width when they are within 1.4×, parents centred over their children (bottom-up, then a top-down pass that slides lone children under their parent), everything snapped to an 8 px grid.
+3. **Routing** (`router.ts`, `routing.ts`). An orthogonal A* over a sparse grid built from box edges plus a margin and the channel midpoints between boxes; the state is (point, direction), so bends cost. Committed lines make later lines pay for running along them (overlap) or across them (crossing). Lines of one group (flowchart lines into the same node, the arms of a case) are the exception: running along each other is cheaper than open paper, so they merge. Two passes: the second spreads the ports of lines that share a side, and lines up an end that is alone on its side with the far end, so a spread port does not turn a straight line into an S. Generalizations and realizations to one parent share a trunk (one bar, one hollow triangle), built before the other lines.
+4. **Labels** are placed against everything already drawn (boxes, lines, other labels) at growing distances from their end, then by walking the whole line; an overlapping label disqualifies a candidate.
+5. **Score** (`score.ts`): 100 minus penalties for crossings, bends per edge, length, unaligned rows, aspect ratio, asymmetry, unbalanced sides and lines through boxes. The candidates are deduplicated by node positions and returned best first; the page lets you step through them.
+
+Diagram kinds with conventions of their own have their own layouts:
+
+- **Flowchart** (`flowchart.ts`): rows by longest path, one main column. At a two-way decision one branch continues down: either "sim" (strict variant) or the longer branch (default), so a chain of guard clauses ("if error, show it, exit") lies flat to the right instead of walking the main path off one column per check. A loop's exit continues below the whole body and its line goes round the body on the right, as on paper; loops return on the left. A case of three or more arms is a comb: one stem, a bar, one drop per arm, with each arm's label next to the arm.
+- **Relational** (`relational.ts`): tables stacked as rows of cells, foreign keys drawn as lines from the FK cell into the PK cell through corridors between the rows, shorter spans inside, ordered to minimise crossings.
+- **Chen** (`chen.ts`): ELK places the boxes inflated by their attribute fans; lines are straight from border to border; ISA is a trunk with a circle.
+
+Everything is deterministic: same input, same layout (`elk.randomSeed` 1, stable sort keys). `src/layout/__tests__/invariants.test.ts` runs every public fixture through every kind and checks no overlapping boxes, everything on the grid, children below parents, no line through a box and no overlapping labels in the best layout.
+
+## Render
+
+`src/render/` turns a layout into a **scene**: flat lists of primitives (rect, ellipse, poly, path, text) per node and per edge, with each edge's lines, heads and labels kept apart. The SVG export (`svg.ts`) and the React canvas read the same primitives through `primAttrs`, so what is exported is what is on screen. Notations live in `notations/nodes.ts` and `notations/edges.ts`; themes (`themes.ts`: Visual Paradigm, SQL Server, draw.io dark, Caderno) are only colours, type and strokes. Text is measured with per-character widths, not the DOM, so layout runs in Node, in a worker and in tests alike. Caderno passes the primitives through rough.js with a seed hashed from each id (FNV-1a), so the hand-drawn wobble never changes between renders.
+
+## Preview page and motion
+
+`src/app/Preview.tsx` analyses a public fixture in the browser (inputs bundled with `import.meta.glob` as raw text) and shows the best candidate. `Canvas.tsx` renders the scene and `motion.ts` animates it with the Web Animations API: boxes stamped row by row, each line inked from source to target through a mask (so dashed lines keep their dashes) with a small nib riding the stroke, heads and labels when the line arrives; FLIP when a theme or a candidate moves the nodes. Hover and keyboard focus highlight the related lines and show the evidence sentence ("Realização: Act implementa Schedulable em festival/Act.java:3"). `prefers-reduced-motion` shows the final drawing at once. The state is in the hash (`#/java/festival/class/caderno`), so a drawing can be linked.
 
 ## Shared rules
 

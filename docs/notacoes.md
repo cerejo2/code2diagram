@@ -35,6 +35,7 @@ Layout rules seen in the reference:
 - The parent is centred over its children.
 - Associations leave through the side of a box and run orthogonally around the hierarchy, with 2 bends at most.
 - Constructors are listed (`+ Name(p: Type)`); getters may appear; `main` does not.
+- An inner class is joined to its outer class by a plain line with the containment anchor (a circle with a cross, ~14 px) at the outer class.
 
 ## SQL Server database diagram (theme "SQL Server")
 
@@ -113,6 +114,8 @@ The reference is an SVG, so these values are exact.
 | Branch label | "Sim" / "Não", 16 px, beside the line just after the decision  |
 
 Rules: the main path runs top to bottom down the centre; "Sim" continues downwards and "Não" leaves to the right; a two-way split with equal branches spreads them left and right, each branch keeping its own column; branches rejoin below.
+
+Loops: the line back to the loop's test comes in from the left; the exit ("Não") leaves the test on the right, runs down beside the whole body and comes back to the main column below it, so the code after the loop continues under the loop. Lines into the same shape join before it instead of running side by side. A `case` with three or more arms is drawn as a comb under its decision (one stem, a bar, one drop per arm), with each pattern written next to its arm.
 
 ## Shared rules
 
