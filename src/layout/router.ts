@@ -20,6 +20,8 @@ export interface RouteRequest {
   /** Where along each side the port sits, 0..1. Keyed by side so a later pass can spread ports. */
   fromT?: Partial<Record<Side, number>>;
   toT?: Partial<Record<Side, number>>;
+  /** Lines of one group (flow lines into the same node) may run together and cross freely: they merge. */
+  group?: string;
 }
 
 export interface RouteResult {
@@ -115,6 +117,10 @@ export class Router {
   /** Committed horizontal segments as [y, x1, x2] and vertical ones as [x, y1, y2]. */
   private h: number[] = [];
   private v: number[] = [];
+  /** Group of each committed segment ('' for none), parallel to h and v (one entry per segment). */
+  private hg: string[] = [];
+  private vg: string[] = [];
+  private group = '';
 
   private readonly boxes: readonly Rect[];
 
@@ -127,12 +133,17 @@ export class Router {
   }
 
   /** Records a polyline (a routed edge, a trunk) so later routes avoid running along or across it. */
-  commit(points: readonly Point[]): void {
+  commit(points: readonly Point[], group = ''): void {
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1]!;
       const b = points[i]!;
-      if (a.y === b.y) this.h.push(a.y, Math.min(a.x, b.x), Math.max(a.x, b.x));
-      else if (a.x === b.x) this.v.push(a.x, Math.min(a.y, b.y), Math.max(a.y, b.y));
+      if (a.y === b.y) {
+        this.h.push(a.y, Math.min(a.x, b.x), Math.max(a.x, b.x));
+        this.hg.push(group);
+      } else if (a.x === b.x) {
+        this.v.push(a.x, Math.min(a.y, b.y), Math.max(a.y, b.y));
+        this.vg.push(group);
+      }
     }
   }
 
@@ -147,11 +158,12 @@ export class Router {
       for (let i = 0; i < h.length; i += 3) {
         if (h[i] !== ay) continue;
         const o = Math.min(x2, h[i + 2]!) - Math.max(x1, h[i + 1]!);
-        if (o > 0.5) cost += this.overlapCost + o * 0.5;
+        if (o > 0.5) cost += this.joins(this.hg[i / 3]!) ? -o * 0.6 : this.overlapCost + o * 0.5;
       }
       for (let i = 0; i < v.length; i += 3) {
         const x = v[i]!;
-        if (x > x1 && x < x2 && ay > v[i + 1]! && ay < v[i + 2]!) cost += this.crossCost;
+        if (x > x1 && x < x2 && ay > v[i + 1]! && ay < v[i + 2]! && !this.joins(this.vg[i / 3]!))
+          cost += this.crossCost;
       }
     } else {
       const y1 = Math.min(ay, by);
@@ -159,17 +171,24 @@ export class Router {
       for (let i = 0; i < v.length; i += 3) {
         if (v[i] !== ax) continue;
         const o = Math.min(y2, v[i + 2]!) - Math.max(y1, v[i + 1]!);
-        if (o > 0.5) cost += this.overlapCost + o * 0.5;
+        if (o > 0.5) cost += this.joins(this.vg[i / 3]!) ? -o * 0.6 : this.overlapCost + o * 0.5;
       }
       for (let i = 0; i < h.length; i += 3) {
         const y = h[i]!;
-        if (y > y1 && y < y2 && ax > h[i + 1]! && ax < h[i + 2]!) cost += this.crossCost;
+        if (y > y1 && y < y2 && ax > h[i + 1]! && ax < h[i + 2]! && !this.joins(this.hg[i / 3]!))
+          cost += this.crossCost;
       }
     }
     return cost;
   }
 
+  /** A committed segment of the same group as the line being routed: running along it merges the lines. */
+  private joins(g: string): boolean {
+    return this.group !== '' && g === this.group;
+  }
+
   route(req: RouteRequest): RouteResult {
+    this.group = req.group ?? '';
     const m = this.margin;
     const fromSides = req.fromSides ?? ALL_SIDES;
     const toSides = req.toSides ?? ALL_SIDES;

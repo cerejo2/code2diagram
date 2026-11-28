@@ -39,6 +39,7 @@ export function finish(
     bendCost?: number;
     crossCost?: number;
     overlapCost?: number;
+    labelAtTarget?: ReadonlySet<string>;
   },
 ): Layout {
   const { edges, trunks } = routeEdges(input.model, nodes, {
@@ -49,6 +50,7 @@ export function finish(
     overlapCost: opts.overlapCost,
     grid: input.grid ?? GRID,
     labelSize: input.labelSize,
+    labelAtTarget: opts.labelAtTarget,
   });
   return assemble(input, strategy, nodes, edges, trunks);
 }

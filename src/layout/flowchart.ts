@@ -85,7 +85,7 @@ function place(
   input: LayoutInput,
   g: Graph,
   variant: Variant,
-): { placement: Placement; down: Set<string>; flat: Set<string> } {
+): { placement: Placement; down: Set<string>; flat: Set<string>; exits: Map<string, Set<string>> } {
   const { model } = input;
   // Which out-edge of each decision continues down.
   const down = new Set<string>();
@@ -110,6 +110,28 @@ function place(
   }
 
   const forward = (id: string) => (g.out.get(id) ?? []).filter((e) => !g.back.has(e.id));
+
+  // Loops: a decision a back edge returns to is a loop head. Its body branch is
+  // the one that leads to the back edge; the other branch leaves the loop and,
+  // as on paper, continues below the whole body instead of beside it.
+  const backFrom = new Map<string, string[]>();
+  for (const n of model.nodes)
+    for (const e of g.out.get(n.id) ?? [])
+      if (g.back.has(e.id)) backFrom.set(e.to.node, [...(backFrom.get(e.to.node) ?? []), e.from.node]);
+  const exits = new Map<string, Set<string>>();
+  for (const [head, srcs] of backFrom) {
+    const outs = forward(head);
+    if (outs.length !== 2) continue;
+    const sets = outs.map((e) => reach(g, e.to.node));
+    const bodyAt = [0, 1].filter((i) => srcs.some((s) => sets[i]!.has(s)) && !srcs.some((s) => sets[1 - i]!.has(s)));
+    if (bodyAt.length !== 1) continue;
+    const i = bodyAt[0]!;
+    const body = new Set([...sets[i]!].filter((id) => !sets[1 - i]!.has(id)));
+    down.delete(outs[1 - i]!.id);
+    down.add(outs[i]!.id);
+    exits.set(outs[1 - i]!.id, body);
+  }
+
   const ins = new Map<string, DiagramEdge[]>();
   for (const n of model.nodes) for (const e of forward(n.id)) ins.set(e.to.node, [...(ins.get(e.to.node) ?? []), e]);
 
@@ -118,7 +140,8 @@ function place(
   const flat = new Set<string>();
   for (const n of model.nodes) {
     for (const e of forward(n.id)) {
-      if (down.has(e.id) || forward(n.id).length < 2) continue;
+      // Only two-way decisions: the arms of a case all open below it (see rows).
+      if (down.has(e.id) || exits.has(e.id) || forward(n.id).length !== 2) continue;
       const chain: DiagramEdge[] = [e];
       let cur = e.to.node;
       let ok = true;
@@ -137,16 +160,26 @@ function place(
   }
 
   // Rows: longest path over the forward edges; flat edges stay in the row.
-  const row = new Map<string, number>([[g.start, 0]]);
+  // Repeated until stable, because a loop exit waits for its body's rows.
   const order = topo(model, g);
-  for (const id of order) {
-    const r = row.get(id) ?? 0;
-    row.set(id, r);
-    for (const e of forward(id)) {
-      // A side branch starts beside its decision, in the same row.
-      const next = flat.has(e.id) || !down.has(e.id) ? r : r + 1;
-      row.set(e.to.node, Math.max(row.get(e.to.node) ?? 0, next));
+  let row = new Map<string, number>();
+  for (let pass = 0; pass < 6; pass++) {
+    const prev = row;
+    row = new Map<string, number>([[g.start, 0]]);
+    for (const id of order) {
+      const r = row.get(id) ?? 0;
+      row.set(id, r);
+      for (const e of forward(id)) {
+        // A side branch starts beside its decision, in the same row; the arms
+        // of a case (three or more ways) fan out in the row below.
+        const fan = forward(id).length > 2;
+        let next = flat.has(e.id) || (!down.has(e.id) && !fan && !exits.has(e.id)) ? r : r + 1;
+        const body = exits.get(e.id);
+        if (body) for (const b of body) next = Math.max(next, (prev.get(b) ?? 0) + 1);
+        row.set(e.to.node, Math.max(row.get(e.to.node) ?? 0, next));
+      }
     }
+    if ([...row].every(([id, r]) => prev.get(id) === r)) break;
   }
 
   // Columns, in topological order: a down edge keeps the column, a side edge
@@ -156,7 +189,7 @@ function place(
   for (const id of order) {
     const wanted = (ins.get(id) ?? [])
       .filter((e) => col.has(e.from.node))
-      .map((e) => col.get(e.from.node)! + (down.has(e.id) && !flat.has(e.id) ? 0 : 1));
+      .map((e) => col.get(e.from.node)! + ((down.has(e.id) && !flat.has(e.id)) || exits.has(e.id) ? 0 : 1));
     let c = wanted.length ? Math.min(...wanted) : 0;
     while (taken.has(`${row.get(id)!}:${c}`)) c++;
     col.set(id, c);
@@ -188,11 +221,13 @@ function place(
     colX.set(c, x + colWidth.get(c)! / 2);
     x += colWidth.get(c)! + hGap;
   }
+  // A case needs room under it for the comb's bar and the arm labels.
+  const combRows = new Set(model.nodes.filter((n) => forward(n.id).length > 2).map((n) => row.get(n.id) ?? 0));
   const rowY = new Map<number, number>();
   let y = PAD;
   for (const r of [...rowHeight.keys()].sort((a, b) => a - b)) {
     rowY.set(r, y + rowHeight.get(r)! / 2);
-    y += rowHeight.get(r)! + vGap;
+    y += rowHeight.get(r)! + vGap + (combRows.has(r) ? 4 * GRID : 0);
   }
   const placement: Placement = new Map();
   for (const n of model.nodes) {
@@ -201,7 +236,7 @@ function place(
     const cy = rowY.get(row.get(n.id) ?? 0)!;
     placement.set(n.id, { x: cx - s.width / 2, y: cy - s.height / 2, width: s.width, height: s.height });
   }
-  return { placement, down, flat };
+  return { placement, down, flat, exits };
 }
 
 function topo(model: DiagramModel, g: Graph): string[] {
@@ -230,9 +265,29 @@ function topo(model: DiagramModel, g: Graph): string[] {
 export function layoutFlowchart(input: LayoutInput): Layout[] {
   const g = graphOf(input.model);
   const out: Layout[] = [];
+  const fanOut = (id: string) => (g.out.get(id) ?? []).filter((x) => !g.back.has(x.id)).length > 2;
   for (const variant of ['longest-down', 'yes-down'] as const) {
-    const { placement, down, flat } = place(input, g, variant);
+    const { placement, down, flat, exits } = place(input, g, variant);
+    const fromFan = new Set(
+      input.model.edges.filter((e) => !g.back.has(e.id) && fanOut(e.from.node)).map((e) => e.to.node),
+    );
+    const into = new Map<string, number>();
+    for (const e of input.model.edges) into.set(e.to.node, (into.get(e.to.node) ?? 0) + 1);
+    // Lines into the same node join before it, as on paper, instead of running side by side.
+    const arms = new Set(input.model.edges.filter((e) => !g.back.has(e.id) && fanOut(e.from.node)).map((e) => e.id));
     const policy = (e: DiagramEdge): EdgePolicy => {
+      const p = sides(e);
+      // A case is drawn as a comb: one stem out of the decision, a bar, one drop per arm.
+      if (arms.has(e.id)) return { fromSides: ['bottom'], toSides: ['top'], group: `from:${e.from.node}` };
+      return (into.get(e.to.node) ?? 0) > 1 ? { ...p, group: `to:${e.to.node}` } : p;
+    };
+    const sides = (e: DiagramEdge): EdgePolicy => {
+      // A loop exit leaves on the right, goes round the body and comes back in from the top.
+      if (exits.has(e.id)) return { fromSides: ['right'], toSides: ['top', 'right'], toSideCost: { right: 60 } };
+      // The arms of a case go back down to a shared line under them.
+      if (g.back.has(e.id) && fromFan.has(e.from.node)) {
+        return { fromSides: ['bottom'], toSides: ['left', 'right'], toSideCost: { right: 150 } };
+      }
       if (g.back.has(e.id)) {
         // Loops return on the left; from a side column they may come back on the right instead of crossing the main path.
         return {
@@ -247,7 +302,8 @@ export function layoutFlowchart(input: LayoutInput): Layout[] {
       if (down.has(e.id) && Math.abs(from.x + from.width / 2 - (to.x + to.width / 2)) < 1) {
         return { fromSides: ['bottom'], toSides: ['top'] };
       }
-      const fromSides: Side[] = down.has(e.id) ? ['bottom'] : ['right'];
+      // The arms of a case open downwards, like a comb.
+      const fromSides: Side[] = down.has(e.id) || fanOut(e.from.node) ? ['bottom'] : ['right'];
       return {
         fromSides,
         toSides: ['top', 'right', 'left'],
@@ -255,7 +311,15 @@ export function layoutFlowchart(input: LayoutInput): Layout[] {
         toSideCost: { right: 30, left: 50 },
       };
     };
-    out.push(finish(input, `flow:${variant}`, placement, { policy, bendCost: 80, crossCost: 1000, overlapCost: 600 }));
+    out.push(
+      finish(input, `flow:${variant}`, placement, {
+        policy,
+        bendCost: 80,
+        crossCost: 1000,
+        overlapCost: 600,
+        labelAtTarget: arms,
+      }),
+    );
   }
   return out;
 }

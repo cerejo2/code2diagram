@@ -11,6 +11,8 @@ export interface EdgePolicy {
   toSides?: readonly Side[];
   fromSideCost?: Partial<Record<Side, number>>;
   toSideCost?: Partial<Record<Side, number>>;
+  /** Edges with the same group merge into one line where they meet (flowchart joins). */
+  group?: string;
 }
 
 export interface RoutingOptions {
@@ -23,6 +25,8 @@ export interface RoutingOptions {
   trunks?: boolean;
   policy?: (e: DiagramEdge) => EdgePolicy;
   labelSize: (text: string) => Size;
+  /** Edges whose source label goes next to the target instead (the arms of a case). */
+  labelAtTarget?: ReadonlySet<string>;
 }
 
 const HIER = new Set(['generalization', 'realization']);
@@ -49,6 +53,7 @@ interface Routed {
   points: Point[];
   fromSide: Side;
   toSide: Side;
+  group?: string;
 }
 
 /** Text written next to each end of an edge, and in the middle. */
@@ -109,10 +114,11 @@ export function routeEdges(
         toSideCost: pol.toSideCost,
         fromT: f ? { [f.fromSide]: f.fromT } : undefined,
         toT: f ? { [f.toSide]: f.toT } : undefined,
+        group: pol.group,
       };
       const r = router.route(req);
-      router.commit(r.points);
-      out.push({ edge: e, points: r.points, fromSide: r.fromSide, toSide: r.toSide });
+      router.commit(r.points, pol.group);
+      out.push({ edge: e, points: r.points, fromSide: r.fromSide, toSide: r.toSide, group: pol.group });
     }
     return out;
   };
@@ -130,7 +136,7 @@ export function routeEdges(
     }
   }
 
-  placeLabels(edges, routes, nodes, opts.labelSize);
+  placeLabels(edges, routes, nodes, opts.labelSize, opts.labelAtTarget);
   return { edges: routes, trunks };
 }
 
@@ -251,7 +257,8 @@ function spreadPorts(
   nodes: ReadonlyMap<string, Rect>,
   trunks: readonly Trunk[],
 ): Map<string, { fromSide: Side; toSide: Side; fromT: number; toT: number }> {
-  type End = { edge: string; which: 'from' | 'to'; key: number };
+  // Ends of one group at the same side share a port (the lines merge before it).
+  type End = { edge: string; which: 'from' | 'to'; key: number; slot: string };
   const bySide = new Map<string, End[]>();
   for (const r of routed) {
     const ends: [string, Side, 'from' | 'to', Point][] = [
@@ -261,7 +268,12 @@ function spreadPorts(
     for (const [node, side, which, far] of ends) {
       const k = `${node}|${side}`;
       const list = bySide.get(k) ?? [];
-      list.push({ edge: r.edge.id, which, key: side === 'top' || side === 'bottom' ? far.x : far.y });
+      list.push({
+        edge: r.edge.id,
+        which,
+        key: side === 'top' || side === 'bottom' ? far.x : far.y,
+        slot: r.group && r.group.startsWith(`${which}:`) ? `g:${r.group}` : `${which}:${r.edge.id}`,
+      });
       bySide.set(k, list);
     }
   }
@@ -271,7 +283,15 @@ function spreadPorts(
   }
   const out = new Map<string, { fromSide: Side; toSide: Side; fromT: number; toT: number }>();
   for (const r of routed) out.set(r.edge.id, { fromSide: r.fromSide, toSide: r.toSide, fromT: 0.5, toT: 0.5 });
-  for (const [k, list] of bySide) {
+  for (const [k, ends] of bySide) {
+    // One entry per slot, at the mean position of its ends.
+    const slots = new Map<string, End[]>();
+    for (const end of ends) slots.set(end.slot, [...(slots.get(end.slot) ?? []), end]);
+    const list = [...slots.values()].map((g) => ({
+      ends: g,
+      key: g.reduce((a, e) => a + e.key, 0) / g.length,
+      edge: g[0]!.edge,
+    }));
     list.sort((a, b) => a.key - b.key || cmp(a.edge, b.edge));
     const n = list.length;
     const hasTrunk = trunkSides.has(k);
@@ -282,10 +302,12 @@ function spreadPorts(
     const len = side === 'top' || side === 'bottom' ? r.width : r.height;
     // Keep ports at least 12 px from the corners and from the trunk stem.
     const ts = hasTrunk ? spreadAround(n, len) : spreadEven(n, len);
-    list.forEach((end, i) => {
-      const f = out.get(end.edge)!;
-      if (end.which === 'from') f.fromT = ts[i]!;
-      else f.toT = ts[i]!;
+    list.forEach((slot, i) => {
+      for (const end of slot.ends) {
+        const f = out.get(end.edge)!;
+        if (end.which === 'from') f.fromT = ts[i]!;
+        else f.toT = ts[i]!;
+      }
     });
   }
   // An end that is alone on its side lines up with the other end when it can,
@@ -341,6 +363,7 @@ function placeLabels(
   routes: Record<string, EdgeRoute>,
   nodes: ReadonlyMap<string, Rect>,
   size: (text: string) => Size,
+  atTarget?: ReadonlySet<string>,
 ): void {
   const taken: Rect[] = [];
   const segs: [Point, Point][] = [];
@@ -428,7 +451,7 @@ function placeLabels(
     const route = routes[e.id];
     if (!route) continue;
     const t = endTexts(e);
-    if (t.source) place(route, t.source, 'source');
+    if (t.source) place(route, t.source, atTarget?.has(e.id) ? 'target' : 'source');
     if (t.target) place(route, t.target, 'target');
     if (t.middle) place(route, t.middle, 'middle');
   }
