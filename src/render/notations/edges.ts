@@ -92,8 +92,20 @@ export function drawEdge(e: DiagramEdge, route: EdgeRoute, kind: DiagramKind, th
           ...(e.to.navigable ? [openArrow(end, dEnd, stroke, sw)] : []),
         ],
       };
+    case 'nesting': {
+      // UML containment anchor: a circle with a cross at the outer class.
+      const r = 7;
+      const c = at(end, dEnd, r, 0);
+      return {
+        lines: [line(trim(pts, false, r * 2))],
+        heads: [
+          { t: 'ellipse', cx: c.x, cy: c.y, rx: r, ry: r, fill: hollow, stroke, sw },
+          { t: 'poly', pts: [at(end, dEnd, 0, 0), at(end, dEnd, r * 2, 0)], fill: 'none', stroke, sw },
+          { t: 'poly', pts: [at(c, dEnd, 0, r), at(c, dEnd, 0, -r)], fill: 'none', stroke, sw },
+        ],
+      };
+    }
     case 'association':
-    case 'nesting':
       return {
         lines: [line(pts)],
         heads: [
