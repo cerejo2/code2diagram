@@ -1,8 +1,17 @@
 // The diagram canvas: the same scene primitives as the SVG export (primAttrs),
 // as React elements, plus what the screen needs and the file does not: the
-// entrance and FLIP motion, hover and keyboard focus, and a wide invisible hit
-// line per edge so thin lines are easy to point at.
-import { createElement, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+// entrance and FLIP motion, hover, selection and keyboard focus, and a wide
+// invisible hit line per edge so thin lines are easy to point at.
+import {
+  createElement,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import type { Rect } from '../layout/types';
 import type { Prim, Scene } from '../render/scene';
 import { primAttrs, type Attrs } from '../render/svg';
@@ -10,8 +19,13 @@ import { playEntrance, playFlip, prefersReducedMotion } from './motion';
 
 export type Focus = { type: 'node' | 'edge'; id: string } | null;
 
-/** How the next scene arrives: drawn from scratch, slid from the previous layout, or shown at once. */
-export type Arrival = { mode: 'enter' | 'flip' | 'none'; token: number };
+/**
+ * How the scene arrives. Motion plays only when `token` changes: the first
+ * time (or with mode "enter") the diagram draws itself, after that the nodes
+ * slide from where they were. Scenes that change with the same token (a node
+ * being dragged) are shown as they are.
+ */
+export type Arrival = { mode: 'enter' | 'flip'; token: string };
 
 const camel = (k: string) => (k.startsWith('data-') ? k : k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()));
 
@@ -34,29 +48,54 @@ const safeId = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '');
 interface Props {
   scene: Scene;
   arrival: Arrival;
+  /** Hovered or keyboard-focused element: it and its neighbours stay lit. */
   focus: Focus;
+  /** Selected element: drawn with a halo. */
+  selected?: Focus;
   title: string;
+  /** Visible part of the drawing; the svg then fills its container. */
+  viewBox?: string;
+  svgRef?: (el: SVGSVGElement | null) => void;
+  children?: ReactNode;
   onFocus(f: Focus): void;
-  onPin(f: Focus): void;
+  onPick(f: Focus): void;
+  onNodePointerDown?(id: string, ev: PointerEvent<SVGGElement>): void;
+  onNodeKeyDown?(id: string, ev: KeyboardEvent<SVGGElement>): void;
 }
 
-export function Canvas({ scene, arrival, focus, title, onFocus, onPin }: Props) {
-  const svg = useRef<SVGSVGElement>(null);
+export function Canvas({
+  scene,
+  arrival,
+  focus,
+  selected,
+  title,
+  viewBox,
+  svgRef,
+  children,
+  onFocus,
+  onPick,
+  onNodePointerDown,
+  onNodeKeyDown,
+}: Props) {
+  const svg = useRef<SVGSVGElement | null>(null);
   const last = useRef<Map<string, Rect>>(new Map());
+  const played = useRef<string | null>(null);
   const running = useRef<Animation[]>([]);
   const uid = `d${safeId(useId())}`;
 
   useLayoutEffect(() => {
     const el = svg.current;
     if (!el) return;
-    for (const a of running.current) a.cancel();
-    running.current = [];
-    if (!prefersReducedMotion()) {
-      if (arrival.mode === 'enter') running.current = playEntrance(el, scene);
-      else if (arrival.mode === 'flip') running.current = playFlip(el, last.current, scene);
+    if (played.current !== arrival.token) {
+      for (const a of running.current) a.cancel();
+      running.current = [];
+      if (!prefersReducedMotion()) {
+        if (played.current === null || arrival.mode === 'enter') running.current = playEntrance(el, scene);
+        else running.current = playFlip(el, last.current, scene);
+      }
+      played.current = arrival.token;
     }
     last.current = new Map(scene.nodes.map((n) => [n.id, n.box]));
-    // The token changes on "Redesenhar"; the scene changes on every new layout.
   }, [scene, arrival]);
 
   const related = useMemo(() => {
@@ -81,16 +120,25 @@ export function Canvas({ scene, arrival, focus, title, onFocus, onPin }: Props) 
   }, [focus, scene]);
 
   const paper = scene.paper;
+  const fill = viewBox !== undefined;
+  const setRef = (el: SVGSVGElement | null) => {
+    svg.current = el;
+    svgRef?.(el);
+  };
   return (
     <svg
-      ref={svg}
-      className={`dg${focus ? ' has-focus' : ''}`}
-      viewBox={`0 0 ${scene.width} ${scene.height}`}
-      width={scene.width}
-      height={scene.height}
+      ref={setRef}
+      className={`dg${focus ? ' has-focus' : ''}${fill ? ' fill' : ''}`}
+      viewBox={viewBox ?? `0 0 ${scene.width} ${scene.height}`}
+      width={fill ? '100%' : scene.width}
+      height={fill ? '100%' : scene.height}
       role="group"
       aria-label={title}
-      style={{ maxWidth: scene.width * 1.25, minWidth: Math.min(scene.width, Math.max(320, scene.width * 0.6)) }}
+      style={
+        fill
+          ? undefined
+          : { maxWidth: scene.width * 1.25, minWidth: Math.min(scene.width, Math.max(320, scene.width * 0.6)) }
+      }
       onPointerLeave={() => onFocus(null)}
     >
       {paper && (
@@ -100,22 +148,33 @@ export function Canvas({ scene, arrival, focus, title, onFocus, onPin }: Props) 
           </pattern>
         </defs>
       )}
-      <rect width="100%" height="100%" fill={scene.background} />
-      {paper && <rect width="100%" height="100%" fill={`url(#${uid}-paper)`} />}
+      <rect className="sheet" width={scene.width} height={scene.height} fill={scene.background} />
+      {paper && <rect width={scene.width} height={scene.height} fill={`url(#${uid}-paper)`} />}
 
       <g className="edges">
         {scene.edges.map((e, i) => {
           const on = related.edges.has(e.id);
+          const picked = selected?.type === 'edge' && selected.id === e.id;
           const mask = `${uid}-m${i}`;
           return (
             <g
               key={e.id}
               data-edge={e.id}
-              className={`edge${on ? ' on' : ''}`}
+              className={`edge${on ? ' on' : ''}${picked ? ' picked' : ''}`}
               onPointerEnter={() => onFocus({ type: 'edge', id: e.id })}
-              onClick={() => onPin({ type: 'edge', id: e.id })}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                onPick({ type: 'edge', id: e.id });
+              }}
             >
-              <mask id={mask} maskUnits="userSpaceOnUse" x={0} y={0} width={scene.width} height={scene.height}>
+              <mask
+                id={mask}
+                maskUnits="userSpaceOnUse"
+                x={-scene.width}
+                y={-scene.height}
+                width={scene.width * 3}
+                height={scene.height * 3}
+              >
                 <g className="reveal">
                   {e.lines.map((p, k) =>
                     draw(p, scene, k, {
@@ -152,26 +211,31 @@ export function Canvas({ scene, arrival, focus, title, onFocus, onPin }: Props) 
       <g className="nodes">
         {scene.nodes.map((n) => {
           const on = related.nodes.has(n.id);
+          const picked = selected?.type === 'node' && selected.id === n.id;
           const pad = 5;
           return (
             <g
               key={n.id}
               data-node={n.id}
-              className={`node${on ? ' on' : ''}`}
+              className={`node${on ? ' on' : ''}${picked ? ' picked' : ''}`}
               tabIndex={0}
               role="img"
               aria-label={n.aria}
               onPointerEnter={() => onFocus({ type: 'node', id: n.id })}
               onFocus={() => onFocus({ type: 'node', id: n.id })}
-              onClick={() => onPin({ type: 'node', id: n.id })}
+              onPointerDown={onNodePointerDown && ((ev) => onNodePointerDown(n.id, ev))}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                if (!onNodePointerDown) onPick({ type: 'node', id: n.id });
+              }}
               onKeyDown={(ev) => {
                 if (ev.key === 'Enter' || ev.key === ' ') {
                   ev.preventDefault();
-                  onPin({ type: 'node', id: n.id });
+                  onPick({ type: 'node', id: n.id });
                 } else if (ev.key === 'Escape') {
-                  onPin(null);
+                  onPick(null);
                   (ev.currentTarget as SVGGElement).blur();
-                }
+                } else onNodeKeyDown?.(n.id, ev);
               }}
             >
               <rect
@@ -188,6 +252,7 @@ export function Canvas({ scene, arrival, focus, title, onFocus, onPin }: Props) 
           );
         })}
       </g>
+      {children}
     </svg>
   );
 }

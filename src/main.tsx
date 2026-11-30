@@ -6,9 +6,10 @@ import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/patrick-hand/400.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Preview } from './app/Preview';
+import { App } from './app/App';
 import './styles/tokens.css';
-import './app/preview.css';
+import './app/app.css';
+import './app/screens.css';
 
 // The UI theme: the visitor's last choice, else the system's.
 let saved: string | null = null;
@@ -22,6 +23,6 @@ document.documentElement.dataset.theme =
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Preview />
+    <App />
   </StrictMode>,
 );

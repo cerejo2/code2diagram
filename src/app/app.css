@@ -1,4 +1,4 @@
-/* "Mesa de desenho": the Phase 2 preview page. Tokens come from styles/tokens.css. */
+/* The app. Tokens come from styles/tokens.css; diagram themes do not read them. */
 html,
 body {
   margin: 0;
@@ -93,78 +93,10 @@ button {
   cursor: default;
 }
 
-/* Desk: intro and controls on the left, the stage on the right (stage after the intro on phones) */
-.desk {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'intro' 'stage' 'controls';
-  min-width: 0;
-}
-
-.intro {
-  grid-area: intro;
-  padding: var(--space-lg) var(--space-md) var(--space-md);
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.controls {
-  grid-area: controls;
-  padding: var(--space-md) var(--space-md) var(--space-2xl);
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .desk {
-    grid-template-columns: 340px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas: 'intro stage' 'controls stage';
-  }
-
-  .intro {
-    padding: var(--space-lg) var(--space-lg) 0;
-  }
-
-  .controls {
-    padding: var(--space-lg);
-  }
-}
-
 .eyebrow {
   margin: 0;
   font: 500 var(--text-xs) / 1 var(--font-mono);
   letter-spacing: 0.08em;
-  color: var(--color-muted-foreground);
-}
-
-.intro h1 {
-  margin: -8px 0 0;
-  font: 600 28px / 1.05 var(--font-heading);
-  letter-spacing: -0.02em;
-  color: var(--color-foreground);
-}
-
-@media (min-width: 768px) {
-  .intro h1 {
-    font-size: 32px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .intro h1 {
-    font-size: 34px;
-  }
-}
-
-.sub {
-  margin: -8px 0 0;
-  max-width: 34ch;
-  font-size: var(--text-md);
-  line-height: 1.55;
   color: var(--color-muted-foreground);
 }
 
@@ -222,55 +154,7 @@ button {
   box-shadow: inset 0 -2px 0 var(--color-accent);
 }
 
-.fixtures {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-}
-
-.fixture {
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  text-align: left;
-  font: 400 13px / 1 var(--font-mono);
-  color: var(--color-muted-foreground);
-  cursor: pointer;
-  box-shadow: inset 2px 0 0 transparent;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out);
-}
-
-.fixture:hover {
-  background: var(--color-muted);
-  color: var(--color-foreground);
-}
-
-.fixture[aria-checked='true'] {
-  background: var(--color-card);
-  border-color: var(--color-border);
-  color: var(--color-foreground);
-  font-weight: 500;
-  box-shadow: inset 2px 0 0 var(--color-primary);
-}
-
 @media (max-width: 1023px) {
-  .fixtures {
-    display: flex;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    padding-bottom: 4px;
-  }
-
-  .fixture {
-    flex: none;
-    height: 44px;
-  }
-
   .chip,
   .segmented button {
     min-height: 44px;
@@ -337,80 +221,6 @@ button {
   margin: 0;
   font: 400 var(--text-xs) / 1.4 var(--font-mono);
   color: var(--color-muted-foreground);
-}
-
-/* Stage */
-.stage {
-  grid-area: stage;
-  padding: 0 var(--space-md);
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-@media (min-width: 1024px) {
-  .stage {
-    padding: var(--space-lg) var(--space-lg) var(--space-lg) 0;
-  }
-}
-
-.card {
-  display: grid;
-  place-items: safe center;
-  padding: var(--space-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-card);
-  box-shadow:
-    0 1px 0 rgb(20 27 43 / 0.04),
-    0 12px 32px -18px rgb(20 27 43 / 0.25);
-  overflow: auto;
-  overscroll-behavior-x: contain;
-}
-
-@media (min-width: 1024px) {
-  .card {
-    min-height: calc(100dvh - 64px - 48px - 60px);
-    padding: var(--space-lg);
-  }
-}
-
-.card {
-  position: relative;
-}
-
-.card.busy > :not(.loading) {
-  opacity: 0.55;
-  transition: opacity var(--dur-base) var(--ease-out);
-}
-
-/* Indeterminate bar while the example is analysed and laid out. */
-.card.busy::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: 30%;
-  height: 2px;
-  background: var(--color-accent);
-  animation: loading 900ms var(--ease-in-out) infinite;
-}
-
-@keyframes loading {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(340%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card.busy::before {
-    animation: none;
-    width: 100%;
-    opacity: 0.6;
-  }
 }
 
 .empty {
