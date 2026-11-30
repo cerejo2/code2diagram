@@ -28,9 +28,18 @@ export function nodeDelays(scene: Scene): Map<string, number> {
   return out;
 }
 
-export function playEntrance(svg: SVGSVGElement, scene: Scene): Animation[] {
+/** The whole entrance: nodes stamped at `delays` (row by row by default), then the lines inked. */
+export function playEntrance(
+  svg: SVGSVGElement,
+  scene: Scene,
+  delays: ReadonlyMap<string, number> = nodeDelays(scene),
+): Animation[] {
+  return [...stampNodes(svg, delays), ...inkEdges(svg, scene, delays)];
+}
+
+/** Each node appears at its delay (ms); nodes without one appear at once. */
+export function stampNodes(svg: SVGSVGElement, delays: ReadonlyMap<string, number>): Animation[] {
   const anims: Animation[] = [];
-  const delays = nodeDelays(scene);
   for (const g of q(svg, '[data-node]')) {
     const d = delays.get(g.dataset.node!) ?? 0;
     anims.push(
@@ -46,7 +55,12 @@ export function playEntrance(svg: SVGSVGElement, scene: Scene): Animation[] {
     if (text)
       anims.push(text.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: d + 120, fill: 'backwards' }));
   }
+  return anims;
+}
 
+/** Each line is inked once both of its ends are on the paper (`delays` of the nodes, in ms). */
+export function inkEdges(svg: SVGSVGElement, scene: Scene, delays: ReadonlyMap<string, number>): Animation[] {
+  const anims: Animation[] = [];
   // Edges in the order their ends appear; a small per-edge offset keeps the
   // inking readable without letting a large diagram run for seconds.
   const byId = new Map(scene.edges.map((e) => [e.id, e]));

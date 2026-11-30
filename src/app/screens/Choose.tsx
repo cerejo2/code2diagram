@@ -3,11 +3,8 @@
 import { useT, useLocale, type Key } from '../../i18n';
 import { DIAGRAM_KINDS, langOfKind } from '../../model/kinds';
 import type { DiagramKind } from '../../model/types';
-import { buildScene, prepareLayout } from '../../render';
-import { sceneToSvg } from '../../render/svg';
-import { defaultTheme } from '../../render/themes';
-import { DEFAULT_FILTERS } from '../state/edits';
-import { analyze, layoutsFor, openProject, type Project, type ProjectRef } from '../state/project';
+import { openProject, type Project, type ProjectRef } from '../state/project';
+import { drawDefault } from '../thumbnail';
 import { formatRoute } from '../router';
 import { ArrowLeft, Warn } from '../ui/icons';
 import { useAsync } from '../useAsync';
@@ -73,18 +70,7 @@ export function Choose({ project: ref }: { project: ProjectRef }) {
 function KindCard({ project, kind }: { project: Project; kind: DiagramKind }) {
   const t = useT();
   const locale = useLocale();
-  const thumb = useAsync(`${project.id}|${kind}|${locale}`, async () => {
-    const model = await analyze(project, kind, DEFAULT_FILTERS, locale);
-    const theme = defaultTheme(kind);
-    const ls = await layoutsFor(`${project.id}|${kind}|base`, model, theme, locale);
-    const svg = ls[0] ? sceneToSvg(buildScene(prepareLayout(model, theme, locale), ls[0])) : null;
-    return {
-      svg,
-      nodes: model.nodes.length,
-      edges: model.edges.length,
-      warnings: model.diagnostics.filter((d) => d.level !== 'info').length,
-    };
-  });
+  const thumb = useAsync(`${project.id}|${kind}|${locale}`, () => drawDefault(project, kind, locale));
   const empty = thumb.value && !thumb.value.nodes;
   const href = formatRoute({ page: 'editor', project: project.ref, kind });
   return (

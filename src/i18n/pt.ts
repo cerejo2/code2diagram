@@ -240,6 +240,17 @@ export const pt = {
   'landing.f3.link': 'Ver a precisão',
   'landing.notations': 'Treze diagramas, quatro linguagens',
   'landing.footer': 'Feito em Aveiro. Código aberto.',
+  'landing.stage.hint': 'Passa o rato numa ligação para ver de onde veio.',
+  'landing.open': 'Abrir no editor',
+  'landing.replay': 'Repetir',
+  'landing.chips': 'Linguagem do exemplo',
+  'landing.preparing': 'A preparar o motor…',
+  'landing.code': 'Código',
+  'landing.files': '{n} ficheiro|{n} ficheiros',
+  'landing.gallery.sub': 'Cada um na notação que se pede nas aulas. Todos desenhados agora, no teu browser.',
+  'landing.evidence.rule': 'Regra e linha de código',
+  'landing.stat': 'F1 das ligações',
+  'landing.stat.note': 'Ligações em modo relaxado, por linguagem.',
 } as const;
 
 export type Dict = { [K in keyof typeof pt]: string };

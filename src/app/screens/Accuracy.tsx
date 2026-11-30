@@ -2,25 +2,9 @@
 // Only aggregates are published; the private course material stays private.
 import { useLocale, useT, type Key } from '../../i18n';
 import { LANGS } from '../../model/kinds';
-import type { Lang } from '../../model/types';
+import { loadBench } from '../bench';
 import { useAsync } from '../useAsync';
 import { ScreenLoading } from './common';
-
-interface Metric {
-  tp: number;
-  fp: number;
-  fn: number;
-  precision: number | null;
-  recall: number | null;
-  f1: number | null;
-}
-/** Roles, multiplicities, columns and counts are scored as right or wrong on the matched elements. */
-interface Hits {
-  correct: number;
-  total: number;
-  accuracy: number | null;
-}
-type LangBench = { cases: number; publicCases: number; privateCases: number } & Record<string, Metric | Hits | number>;
 
 const Score = ({ v }: { v: number | null }) => (
   <span className="f1">
@@ -28,10 +12,6 @@ const Score = ({ v }: { v: number | null }) => (
     <strong>{pct(v)}</strong>
   </span>
 );
-interface Bench {
-  generatedAt: string;
-  languages: Partial<Record<Lang, LangBench>>;
-}
 
 const ORDER = [
   'nodes',
@@ -50,11 +30,7 @@ const pct = (v: number | null) => (v === null || !Number.isFinite(v) ? '—' : `
 export function Accuracy() {
   const t = useT();
   const locale = useLocale();
-  const bench = useAsync('bench', async () => {
-    const res = await fetch(`${import.meta.env.BASE_URL}bench.json`);
-    if (!res.ok) throw new Error(String(res.status));
-    return (await res.json()) as Bench;
-  });
+  const bench = useAsync('bench', loadBench);
   if (bench.loading) return <ScreenLoading />;
   const b = bench.value;
   return (

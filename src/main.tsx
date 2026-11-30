@@ -10,6 +10,7 @@ import { App } from './app/App';
 import './styles/tokens.css';
 import './app/app.css';
 import './app/screens.css';
+import './app/landing.css';
 
 // The UI theme: the visitor's last choice, else the system's.
 let saved: string | null = null;

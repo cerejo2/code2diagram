@@ -47,7 +47,8 @@ const safeId = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '');
 
 interface Props {
   scene: Scene;
-  arrival: Arrival;
+  /** Without it the canvas never animates (the caller choreographs it). */
+  arrival?: Arrival;
   /** Hovered or keyboard-focused element: it and its neighbours stay lit. */
   focus: Focus;
   /** Selected element: drawn with a halo. */
@@ -86,7 +87,7 @@ export function Canvas({
   useLayoutEffect(() => {
     const el = svg.current;
     if (!el) return;
-    if (played.current !== arrival.token) {
+    if (arrival && played.current !== arrival.token) {
       for (const a of running.current) a.cancel();
       running.current = [];
       if (!prefersReducedMotion()) {

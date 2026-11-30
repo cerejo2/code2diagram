@@ -7,7 +7,17 @@ a {
 .shell {
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
+}
+
+@media (max-width: 420px) {
+  .nav a {
+    padding: 10px 6px;
+  }
+  .lang button {
+    min-width: 34px;
+  }
 }
 
 #main {
@@ -1309,20 +1319,6 @@ dialog.source .hl {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--color-muted-foreground);
-}
-
-/* Landing (interim) */
-.landing .hero-text {
-  padding: var(--space-3xl) 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-}
-
-.landing h1 {
-  margin: 0;
-  font: 600 var(--text-hero) / 1 var(--font-heading);
-  letter-spacing: -0.03em;
 }
 
 @media (prefers-reduced-motion: reduce) {
