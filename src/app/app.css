@@ -68,6 +68,8 @@ button {
   font: 600 var(--text-lg) / 1 var(--font-heading);
   letter-spacing: -0.01em;
   border-radius: var(--radius-sm);
+  min-width: 24px;
+  min-height: 44px;
 }
 
 .icon {

@@ -187,7 +187,6 @@
   margin-right: 1.5ch;
   text-align: right;
   color: var(--color-muted-foreground);
-  opacity: 0.6;
   user-select: none;
 }
 
@@ -198,7 +197,6 @@
 
 .code .ln-gap {
   color: var(--color-muted-foreground);
-  opacity: 0.6;
 }
 
 .code .tok {
@@ -505,6 +503,7 @@
 .stats + .note a {
   display: inline-flex;
   align-items: center;
+  min-height: 24px;
   gap: 4px;
 }
 
@@ -520,7 +519,17 @@
 }
 
 .foot-line a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: inherit;
+}
+
+/* Bigger targets where the pointer is a finger. */
+@media (pointer: coarse) {
+  .stage-head .chip {
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -528,7 +537,7 @@
     animation: none;
   }
   .square {
-    opacity: 0.9;
+    opacity: 0.45;
     transform: translateY(14px);
   }
 }
