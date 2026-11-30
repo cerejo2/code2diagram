@@ -9,6 +9,8 @@ import { defineConfig } from 'vite';
 export default defineConfig(({ command, isPreview }) => ({
   base: command === 'build' || isPreview ? '/esquadro-diagrams/' : '/',
   plugins: [react()],
+  // The engine worker is a module worker (tree-sitter and ELK are imported lazily inside it).
+  worker: { format: 'es' },
   build: {
     rollupOptions: {
       // web-tree-sitter is Emscripten output and uses direct eval for its ASM

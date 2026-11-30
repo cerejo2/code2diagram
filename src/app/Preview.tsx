@@ -1,14 +1,13 @@
 // "Mesa de desenho": the Phase 2 page. It analyses a public example in the
 // browser, lays it out, and lets the diagram draw itself on the stage.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import '../analyzers/shared/tree-sitter-browser';
-import { analyzerFor } from '../analyzers';
-import { layoutCandidates } from '../layout/candidates';
+import { DIAGRAM_KINDS, langOfKind } from '../model/kinds';
 import type { Layout } from '../layout/types';
 import type { DiagramKind, DiagramModel, Lang, SourceFile } from '../model/types';
 import { buildScene, prepareLayout, type Prepared } from '../render';
 import { defaultTheme, THEMES, type ThemeId } from '../render/themes';
 import { Canvas, type Arrival, type Focus } from './Canvas';
+import { ask } from '../worker/client';
 import { EXAMPLES, KIND_NAMES, LANG_NAMES, loadExample, type Example } from './examples';
 
 const HINT =
@@ -16,22 +15,26 @@ const HINT =
     ? 'Toca num elemento do diagrama para ver de onde veio.'
     : 'Passa o rato ou usa Tab sobre o diagrama para ver a origem de cada elemento.';
 
+const kindsOf = (lang: Lang): DiagramKind[] => DIAGRAM_KINDS.filter((k) => langOfKind(k) === lang);
+
 const LANGS: Lang[] = ['java', 'c', 'bash', 'sql'];
 const THEME_IDS: ThemeId[] = ['vp', 'ssms', 'drawio-dark', 'caderno'];
 
 type Drawn = { key: string; model: DiagramModel; prepared: Prepared; layouts: Layout[] };
 
-const files = new Map<string, Promise<SourceFile[]>>();
+const loaded = new Map<string, Promise<unknown>>();
 const models = new Map<string, Promise<DiagramModel>>();
 
+/** Analysis runs in the engine worker; the files of an example are sent to it once. */
 function analyse(ex: Example, kind: DiagramKind): Promise<DiagramModel> {
-  const key = `${ex.lang}/${ex.name}|${kind}`;
+  const project = `${ex.lang}/${ex.name}`;
+  const key = `${project}|${kind}`;
   let m = models.get(key);
   if (!m) {
-    const id = `${ex.lang}/${ex.name}`;
-    let f = files.get(id);
-    if (!f) files.set(id, (f = loadExample(ex)));
-    m = f.then((fs) => analyzerFor(ex.lang).analyze(fs, kind, { locale: 'pt' }));
+    let l = loaded.get(project);
+    if (!l)
+      loaded.set(project, (l = loadExample(ex).then((files: SourceFile[]) => ask({ type: 'load', project, files }))));
+    m = l.then(() => ask({ type: 'analyze', project, lang: ex.lang, kind, opts: { locale: 'pt' } }));
     models.set(key, m);
   }
   return m;
@@ -41,7 +44,7 @@ function analyse(ex: Example, kind: DiagramKind): Promise<DiagramModel> {
 function fromHash(): { example: Example; kind: DiagramKind; theme: ThemeId | null } {
   const [lang, name, k, t] = location.hash.replace(/^#\/?/, '').split('/');
   const example = EXAMPLES.find((e) => e.lang === lang && e.name === name) ?? EXAMPLES[0]!;
-  const kinds = analyzerFor(example.lang).kinds;
+  const kinds = kindsOf(example.lang);
   const kind = kinds.find((x) => x === `${example.lang}.${k}`) ?? kinds[0]!;
   const theme = THEME_IDS.find((x) => x === t) ?? null;
   return { example, kind, theme };
@@ -72,7 +75,7 @@ export function Preview() {
     analyse(example, kind)
       .then(async (model) => {
         const prepared = prepareLayout(model, theme, 'pt');
-        const layouts = model.nodes.length ? await layoutCandidates(prepared.input) : [];
+        const layouts = model.nodes.length ? await ask({ type: 'layout', model, theme, locale: 'pt' }) : [];
         if (!live) return;
         const fresh = lastDrawing.current !== drawing;
         lastDrawing.current = drawing;
@@ -103,12 +106,12 @@ export function Preview() {
     if (lang === example.lang) return;
     const ex = EXAMPLES.find((e) => e.lang === lang)!;
     setExample(ex);
-    setKind(analyzerFor(lang).kinds[0]!);
+    setKind(kindsOf(lang)[0]!);
   };
   const pickExample = (ex: Example) => {
     if (ex === example) return;
     setExample(ex);
-    if (!analyzerFor(ex.lang).kinds.includes(kind)) setKind(analyzerFor(ex.lang).kinds[0]!);
+    if (!kindsOf(ex.lang).includes(kind)) setKind(kindsOf(ex.lang)[0]!);
   };
   const step = (d: number) => {
     if (!drawn) return;
@@ -134,7 +137,7 @@ export function Preview() {
   }, [scene, shown]);
 
   const layout = drawn?.layouts[candidate];
-  const kinds = analyzerFor(example.lang).kinds;
+  const kinds = kindsOf(example.lang);
   const title = `${KIND_NAMES[kind]} de ${example.name} (${LANG_NAMES[example.lang]})`;
 
   return (

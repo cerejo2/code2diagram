@@ -11,6 +11,16 @@ import type { Rect, Size } from './types';
 let elk: InstanceType<typeof ELK> | undefined;
 const engine = () => (elk ??= new ELK());
 
+/**
+ * Creates the ELK engine now. Inside a Web Worker, elk.bundled.js takes over
+ * `self.onmessage` the first time an engine is created (it thinks it is the
+ * ELK worker), so the engine worker creates it first and installs its own
+ * handler afterwards.
+ */
+export function startElk(): void {
+  engine();
+}
+
 export interface ElkInputEdge {
   id: string;
   /** ELK puts sources above targets (direction DOWN). */

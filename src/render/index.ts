@@ -1,9 +1,11 @@
 // Glue between the model, the layout and the scene.
 //
 //   const prepared = prepareLayout(model, 'vp', 'pt');
-//   const layouts = await layoutCandidates(prepared.input);
+//   const layouts = await layoutCandidates(prepared.input);   // in the worker
 //   const scene = buildScene(prepared, layouts[0]);
-import { layoutCandidates } from '../layout/candidates';
+//
+// This module must not import the layout engine (ELK): the app's main bundle
+// uses it and the engine lives in the worker. See ./pipeline.ts for both together.
 import { borderPoint, center, diamondBorderPoint, ellipseBorderPoint } from '../layout/geometry';
 import type { Layout, LayoutInput, Point, Rect } from '../layout/types';
 import type { DiagramModel } from '../model/types';
@@ -37,12 +39,6 @@ export function prepareLayout(model: DiagramModel, themeId: ThemeId, locale: Loc
     attributeSize: (id, i) => shapes.get(id)?.attributeSizes?.[i] ?? { width: 84, height: 40 },
   };
   return { model, theme, locale, shapes, input };
-}
-
-export async function layoutAndScene(model: DiagramModel, themeId: ThemeId, locale: Locale = 'pt') {
-  const prepared = prepareLayout(model, themeId, locale);
-  const layouts = await layoutCandidates(prepared.input);
-  return { prepared, layouts, scene: buildScene(prepared, layouts[0]!) };
 }
 
 /** Rows of the drawing, top to bottom, for the entrance stagger. */
