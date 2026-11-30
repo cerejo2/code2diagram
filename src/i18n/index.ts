@@ -32,9 +32,10 @@ export function setLocale(l: Locale): void {
 
 export type Key = keyof Dict;
 
-/** `{name}` placeholders are replaced from `vars`. */
+/** `{name}` placeholders are replaced from `vars`; "one|many" picks a form by `vars.n`. */
 export function translate(locale: Locale, key: Key, vars?: Record<string, string | number>): string {
-  const s = dicts[locale][key] ?? pt[key];
+  let s: string = dicts[locale][key] ?? pt[key];
+  if (s.includes('|') && vars && 'n' in vars) s = s.split('|')[vars.n === 1 ? 0 : 1]!;
   return vars ? s.replace(/\{(\w+)\}/g, (m: string, k: string) => (k in vars ? String(vars[k]) : m)) : s;
 }
 

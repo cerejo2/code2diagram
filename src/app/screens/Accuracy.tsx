@@ -10,11 +10,24 @@ interface Metric {
   tp: number;
   fp: number;
   fn: number;
-  precision: number;
-  recall: number;
-  f1: number;
+  precision: number | null;
+  recall: number | null;
+  f1: number | null;
 }
-type LangBench = { cases: number; publicCases: number; privateCases: number } & Record<string, Metric | number>;
+/** Roles, multiplicities, columns and counts are scored as right or wrong on the matched elements. */
+interface Hits {
+  correct: number;
+  total: number;
+  accuracy: number | null;
+}
+type LangBench = { cases: number; publicCases: number; privateCases: number } & Record<string, Metric | Hits | number>;
+
+const Score = ({ v }: { v: number | null }) => (
+  <span className="f1">
+    <span className="f1-bar" style={{ width: `${(v ?? 0) * 100}%` }} aria-hidden="true" />
+    <strong>{pct(v)}</strong>
+  </span>
+);
 interface Bench {
   generatedAt: string;
   languages: Partial<Record<Lang, LangBench>>;
@@ -32,7 +45,7 @@ const ORDER = [
   'counts',
 ] as const;
 
-const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+const pct = (v: number | null) => (v === null || !Number.isFinite(v) ? '—' : `${(v * 100).toFixed(1)}%`);
 
 export function Accuracy() {
   const t = useT();
@@ -78,17 +91,28 @@ export function Accuracy() {
                     <tbody>
                       {ORDER.map((k) => {
                         const m = l[k];
+                        // Measures with nothing to count in this language's cases are left out.
                         if (!m || typeof m === 'number') return null;
+                        if ('correct' in m)
+                          return m.total ? (
+                            <tr key={k}>
+                              <th scope="row">{t(`accuracy.${k}` as Key)}</th>
+                              <td colSpan={2} className="muted">
+                                {t('accuracy.correct', { c: m.correct, total: m.total })}
+                              </td>
+                              <td>
+                                <Score v={m.accuracy} />
+                              </td>
+                            </tr>
+                          ) : null;
+                        if (m.tp + m.fp + m.fn === 0) return null;
                         return (
                           <tr key={k}>
                             <th scope="row">{t(`accuracy.${k}` as Key)}</th>
                             <td>{pct(m.precision)}</td>
                             <td>{pct(m.recall)}</td>
                             <td>
-                              <span className="f1">
-                                <span className="f1-bar" style={{ width: `${m.f1 * 100}%` }} aria-hidden="true" />
-                                <strong>{pct(m.f1)}</strong>
-                              </span>
+                              <Score v={m.f1} />
                             </td>
                           </tr>
                         );
