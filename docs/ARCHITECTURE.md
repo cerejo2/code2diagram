@@ -10,10 +10,10 @@ files (folder, zip, paste, GitHub)
   → analyzer → DiagramModel                       src/analyzers/<lang>/
   → layout candidates → score → best              src/layout/
   → scene (themes, notations) → SVG / React       src/render/, src/app/Canvas.tsx
-  → editor, exports                               src/app/, src/export/ (Phases 3–4)
+  → editor, exports                               src/app/, src/export/ (Phase 4)
 ```
 
-The Phase 2 preview page runs analysis and layout on the main thread (a few hundred ms for the public examples). Phase 3 moves both into a Web Worker so the editor never freezes.
+Analysis and layout run in a Web Worker (`src/worker/`), so the editor never freezes on a large project. The main thread never imports ELK.
 
 ## Contracts
 
@@ -104,9 +104,35 @@ Everything is deterministic: same input, same layout (`elk.randomSeed` 1, stable
 
 `src/render/` turns a layout into a **scene**: flat lists of primitives (rect, ellipse, poly, path, text) per node and per edge, with each edge's lines, heads and labels kept apart. The SVG export (`svg.ts`) and the React canvas read the same primitives through `primAttrs`, so what is exported is what is on screen. Notations live in `notations/nodes.ts` and `notations/edges.ts`; themes (`themes.ts`: Visual Paradigm, SQL Server, draw.io dark, Caderno) are only colours, type and strokes. Text is measured with per-character widths, not the DOM, so layout runs in Node, in a worker and in tests alike. Caderno passes the primitives through rough.js with a seed hashed from each id (FNV-1a), so the hand-drawn wobble never changes between renders.
 
-## Preview page and motion
+## Input
 
-`src/app/Preview.tsx` analyses a public fixture in the browser (inputs bundled with `import.meta.glob` as raw text) and shows the best candidate. `Canvas.tsx` renders the scene and `motion.ts` animates it with the Web Animations API: boxes stamped row by row, each line inked from source to target through a mask (so dashed lines keep their dashes) with a small nib riding the stroke, heads and labels when the line arrives; FLIP when a theme or a candidate moves the nodes. Hover and keyboard focus highlight the related lines and show the evidence sentence ("Realização: Act implementa Schedulable em festival/Act.java:3"). `prefers-reduced-motion` shows the final drawing at once. The state is in the hash (`#/java/festival/class/caderno`), so a drawing can be linked.
+`src/io/collect.ts` turns a folder (drag and drop or `webkitdirectory`), a zip (fflate), pasted text or a public GitHub repository (the REST tree API, then raw files, with an AbortController and limits of 500 files and 5 MB) into `SourceFile[]`. It skips `node_modules`, build folders, binaries and files over 2 MB, and reports each skipped file with its reason, which the Choose screen lists.
+
+## Worker
+
+`src/worker/protocol.ts` has three requests, all plain data: `load` (store a project's files, grouped by detected language), `analyze` (one language and one diagram kind) and `layout` (all candidates for one model, theme and locale). `client.ts` matches replies to requests by id. Each analyzer only sees the files of its own language, so a Java project with a `build.sh` does not feed the shell script to the Java parser.
+
+## App shell and routes
+
+`src/app/router.ts` keeps the state in the hash, so GitHub Pages never has to rewrite URLs and every view can be linked: `#/` landing, `#/app` input, `#/exemplo/<lang>/<name>[/<kind>[/<theme>]]` for the public examples, `#/projeto/<id>[/<kind>[/<theme>]]` for the visitor's own code, `#/precisao` and `#/sobre`. The Phase 2 form (`#/java/festival/class/caderno`) still opens. `useAsync(key, run)` runs a request when its key changes and keeps the last value while the next one loads, so a theme change never flashes an empty canvas.
+
+## State, edits and persistence
+
+The model from the analyzer is never changed. What the visitor does is kept apart as `Edits` (`src/app/state/edits.ts`): node positions, hidden elements, renamed nodes, edge kinds, roles and multiplicities, notes, analysis filters, the chosen candidate and the theme. `applyEdits(model, edits)` produces the model that is drawn. Undo and redo are a list of past and future `Edits` snapshots. That keeps both cheap: a snapshot is a small object, and re-analysis or a new layout never loses a rename.
+
+`src/app/state/persist.ts` saves with idb-keyval: the six most recent projects (files included, so a reload works offline) and the edits per project and diagram kind, written 300 ms after the last change. Nothing leaves the browser.
+
+## Editor
+
+`Editor.tsx` loads the project and its saved edits, then renders the body keyed by project and kind, so switching diagrams starts from clean local state. `Viewport.tsx` owns the camera (`{x, y, k}` shown through the SVG `viewBox`; `null` means fit, and the first pan or drag pins it). Pan starts only after the pointer moves 4 px, so a click on a line still selects it; lines get a 16 px invisible hit stroke with `vector-effect: non-scaling-stroke`, so they stay easy to pick at any zoom. While a box is dragged, `snapBox` (`editor/guides.ts`) snaps it within 6 px to another box's edges or centre and otherwise to the 8 px grid, and `rerouteLayout` re-routes only the lines on the main thread; the full layout stays in the worker. Arrow keys move the selected box, so dragging has a keyboard alternative. The inspector edits the selection, the table view lists the same model, and the source dialog shows the lines behind each piece of evidence.
+
+## Motion
+
+`motion.ts` uses the Web Animations API: boxes stamped row by row, each line inked from source to target through a mask (so dashed lines keep their dashes), heads and labels when the line arrives, and FLIP when a theme or a candidate moves the boxes. The canvas only animates when its `arrival` token changes, so editing never replays the entrance. `prefers-reduced-motion` shows the final drawing at once.
+
+## Landing
+
+The hero runs the real engine on a public example; nothing in it is a picture. `landing/excerpt.ts` builds the code pane from the `file:line` of each drawn node and its fields, in reading order, with gaps marked. `landing/heroMotion.ts` sweeps the set square down the code, lights each name as the scan line passes it, and flies the element names along an arc to their boxes (screen rectangles converted to SVG units through the CTM). The boxes are stamped and the lines inked when their names land. The language chips switch examples with a FLIP of the names in reading order. The choreography waits for `document.fonts.ready`, so the flights start from the final text positions. The gallery and the evidence band load only when they scroll into view.
 
 ## Shared rules
 
@@ -117,6 +143,7 @@ Syntax errors are found with an iterative walk (`syntaxDiagnostics`), because a 
 - **TypeScript 7** (the native compiler), `strict` plus `noUncheckedIndexedAccess`. One `tsconfig.json` covers `src/` and `scripts/`, so `npx tsc --noEmit` checks everything.
 - **oxlint** instead of ESLint. typescript-eslint does not support TypeScript 7 yet, and oxlint covers the React, hooks, import, Vitest and TypeScript rules we need while running in milliseconds. `npm run lint` fails on warnings.
 - **Prettier** for formatting, **Vitest** for tests (Node environment), **tsx** for scripts.
+- **Playwright** for one end-to-end test (`e2e/flow.spec.ts`) against the production build in `vite preview`: open an example, choose the class diagram, drag a box, check undo, export the SVG and check the file. CI runs it after the build.
 
 ## Fixtures and the bench
 
@@ -124,6 +151,6 @@ See `docs/fixtures.md`. `src/bench/compare.ts` scores a model against an `expect
 
 ## Hosting
 
-GitHub Pages at `https://cerejo2.github.io/esquadro-diagrams/`, deployed by `.github/workflows/deploy.yml` on every push to `main`; `ci.yml` runs lint, format check, typecheck, tests and build. Vite's `base` is `/esquadro-diagrams/` in production builds and in `vite preview` (so the preview serves the build exactly as Pages does) and `/` in the dev server. The app will use hash routes so Pages never has to rewrite URLs.
+GitHub Pages at `https://cerejo2.github.io/esquadro-diagrams/`, deployed by `.github/workflows/deploy.yml` on every push to `main`; `ci.yml` runs lint, format check, typecheck, tests, build and the end-to-end test. Vite's `base` is `/esquadro-diagrams/` in production builds and in `vite preview` (so the preview serves the build exactly as Pages does) and `/` in the dev server. The app uses hash routes so Pages never has to rewrite URLs.
 
 Input files are decoded by BOM (`src/io/decode.ts`): UTF-8, UTF-8 with BOM, and UTF-16 LE/BE, because SQL Server Management Studio saves scripts as UTF-16. Files with NUL bytes and no BOM are treated as binary and skipped.
