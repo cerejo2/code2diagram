@@ -754,14 +754,28 @@ export function chenAttributes(n: DiagramNode, theme: Theme, rects: readonly Rec
     );
     const lineH = Math.round(s.cell * 1.25);
     const top = cy - (lines.length * lineH) / 2;
-    lines.forEach((l, k) =>
+    lines.forEach((l, k) => {
+      const y = baseline(top + lineH * (k + 0.5), s.cell);
+      const partial = flags.includes('partial-key');
       text.push(
-        txt(theme, cx, baseline(top + lineH * (k + 0.5), s.cell), l, s.cell, {
-          anchor: 'middle',
-          underline: flags.includes('pk') ? 'solid' : flags.includes('partial-key') ? 'dashed' : undefined,
-        }),
-      ),
-    );
+        txt(theme, cx, y, l, s.cell, { anchor: 'middle', underline: flags.includes('pk') ? 'solid' : undefined }),
+      );
+      // Partial key of a weak entity: dashed underline (SVG text-decoration has no dashed style).
+      if (partial) {
+        const w = textWidth(l, attrF);
+        text.push({
+          t: 'poly',
+          pts: [
+            { x: cx - w / 2, y: y + 2.5 },
+            { x: cx + w / 2, y: y + 2.5 },
+          ],
+          fill: 'none',
+          stroke: theme.text,
+          sw: 1,
+          dash: '3 2',
+        });
+      }
+    });
   });
   return { body, text };
 }
