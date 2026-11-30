@@ -2,24 +2,34 @@
 // run here, so the interface never freezes on a large project. Files are sent
 // once per project ("load") and analysed many times.
 import '../analyzers/shared/tree-sitter-browser';
-import { analyzerFor } from '../analyzers';
+import { analyzerFor, groupByLang } from '../analyzers';
 import { layoutCandidates } from '../layout/candidates';
 import { startElk } from '../layout/elk';
-import type { SourceFile } from '../model/types';
+import type { Lang, SourceFile } from '../model/types';
 import { prepareLayout } from '../render';
-import type { Envelope, Reply, Request } from './protocol';
+import type { Envelope, Loaded, Reply, Request } from './protocol';
 
-const projects = new Map<string, SourceFile[]>();
+const projects = new Map<string, Map<Lang, SourceFile[]>>();
 
 async function handle(req: Request): Promise<unknown> {
   switch (req.type) {
-    case 'load':
-      projects.set(req.project, req.files);
-      return { files: req.files.length };
+    case 'load': {
+      // Each analyzer only sees the files of its language (a mixed repository
+      // has Java next to SQL and shell scripts).
+      const groups = groupByLang(req.files);
+      projects.set(req.project, groups);
+      const claimed = new Set([...groups.values()].flat());
+      const loaded: Loaded = {
+        files: req.files.length,
+        langs: Object.fromEntries([...groups].map(([l, fs]) => [l, fs.length])),
+        unclaimed: req.files.filter((f) => !claimed.has(f)).map((f) => f.path),
+      };
+      return loaded;
+    }
     case 'analyze': {
-      const files = projects.get(req.project);
-      if (!files) throw new Error(`project ${req.project} was not loaded`);
-      return analyzerFor(req.lang).analyze(files, req.kind, req.opts);
+      const groups = projects.get(req.project);
+      if (!groups) throw new Error(`project ${req.project} was not loaded`);
+      return analyzerFor(req.lang).analyze(groups.get(req.lang) ?? [], req.kind, req.opts);
     }
     case 'layout': {
       const prepared = prepareLayout(req.model, req.theme, req.locale);

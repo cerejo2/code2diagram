@@ -12,12 +12,19 @@ export type Request =
   | { type: 'layout'; model: DiagramModel; theme: ThemeId; locale: Locale };
 
 export type Result<R extends Request> = R extends { type: 'load' }
-  ? { files: number }
+  ? Loaded
   : R extends { type: 'analyze' }
     ? DiagramModel
     : R extends { type: 'layout' }
       ? Layout[]
       : never;
+
+/** What the worker found in a project: files per detected language, and the ones no analyzer claims. */
+export interface Loaded {
+  files: number;
+  langs: Partial<Record<Lang, number>>;
+  unclaimed: string[];
+}
 
 export type Envelope = { id: number; req: Request };
 export type Reply = { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string };

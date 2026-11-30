@@ -358,7 +358,7 @@ function spreadAround(n: number, len: number): number[] {
 // ---------------------------------------------------------------------------
 // Labels
 
-function placeLabels(
+export function placeLabels(
   edges: readonly DiagramEdge[],
   routes: Record<string, EdgeRoute>,
   nodes: ReadonlyMap<string, Rect>,

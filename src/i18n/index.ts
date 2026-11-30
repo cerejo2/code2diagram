@@ -1,0 +1,48 @@
+// Interface strings in Portuguese and English. The locale comes from the
+// visitor's choice, else the browser, and also drives the generated diagram
+// labels (flowchart questions, "sim"/"não", hover sentences).
+import { createStore, useStore } from '../app/state/store';
+import { en } from './en';
+import { pt, type Dict } from './pt';
+
+export type Locale = 'pt' | 'en';
+const dicts: Record<Locale, Dict> = { pt, en };
+
+function initial(): Locale {
+  try {
+    const saved = localStorage.getItem('esquadro.locale');
+    if (saved === 'pt' || saved === 'en') return saved;
+  } catch {
+    /* storage blocked */
+  }
+  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en';
+}
+
+export const localeStore = createStore<Locale>(initial());
+
+export function setLocale(l: Locale): void {
+  localeStore.set(l);
+  document.documentElement.lang = l === 'pt' ? 'pt-PT' : 'en';
+  try {
+    localStorage.setItem('esquadro.locale', l);
+  } catch {
+    /* storage blocked */
+  }
+}
+
+export type Key = keyof Dict;
+
+/** `{name}` placeholders are replaced from `vars`. */
+export function translate(locale: Locale, key: Key, vars?: Record<string, string | number>): string {
+  const s = dicts[locale][key] ?? pt[key];
+  return vars ? s.replace(/\{(\w+)\}/g, (m: string, k: string) => (k in vars ? String(vars[k]) : m)) : s;
+}
+
+export function useLocale(): Locale {
+  return useStore(localeStore, (l) => l);
+}
+
+export function useT(): (key: Key, vars?: Record<string, string | number>) => string {
+  const locale = useLocale();
+  return (key, vars) => translate(locale, key, vars);
+}
