@@ -189,6 +189,7 @@ export const en: Dict = {
   'panel.showAll': 'Show hidden ({n})',
   'panel.source': 'Show in code',
   'panel.evidence': 'Why',
+  'panel.links': 'Links',
   'panel.edgeKind': 'Kind',
   'panel.from': 'Source',
   'panel.to': 'Target',

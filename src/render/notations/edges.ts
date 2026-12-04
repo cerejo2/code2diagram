@@ -263,14 +263,19 @@ const SENTENCES: Record<Locale, Record<string, (a: string, b: string) => string>
   },
 };
 
-export function edgeSentence(e: DiagramEdge, model: DiagramModel, locale: Locale): string {
+/** "A is composed of B": the relation alone, without evidence. */
+export function relationSentence(e: DiagramEdge, model: DiagramModel, locale: Locale): string {
   const name = (id: string, column?: string) => {
     const n = model.nodes.find((x) => x.id === id);
     const base = (n?.label ?? n?.name ?? id).split('\n')[0]!;
     return column ? `${base}.${column}` : base;
   };
   const f = SENTENCES[locale][e.kind] ?? ((a: string, b: string) => `${a} → ${b}`);
-  let s = f(name(e.from.node, e.from.column), name(e.to.node, e.to.column));
+  return f(name(e.from.node, e.from.column), name(e.to.node, e.to.column));
+}
+
+export function edgeSentence(e: DiagramEdge, model: DiagramModel, locale: Locale): string {
+  let s = relationSentence(e, model, locale);
   const ev = e.evidence[0];
   if (ev?.ref) s += ` ${locale === 'pt' ? 'em' : 'at'} ${ev.ref.file}:${ev.ref.line}`;
   if (ev?.note) s += ` (${ev.note})`;

@@ -189,6 +189,7 @@ export const pt = {
   'panel.showAll': 'Mostrar escondidos ({n})',
   'panel.source': 'Ver no código',
   'panel.evidence': 'Porquê',
+  'panel.links': 'Ligações',
   'panel.edgeKind': 'Tipo',
   'panel.from': 'Origem',
   'panel.to': 'Destino',

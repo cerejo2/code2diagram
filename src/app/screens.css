@@ -1210,6 +1210,26 @@ select:focus-visible {
   gap: 4px;
 }
 
+.node-links {
+  margin-top: var(--space-md);
+}
+
+.link-pick {
+  min-height: 24px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link-pick:hover {
+  color: var(--color-accent-strong);
+}
+
 .links li {
   display: flex;
   align-items: center;

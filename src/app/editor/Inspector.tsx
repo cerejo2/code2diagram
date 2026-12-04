@@ -1,10 +1,11 @@
 // The side panel: what is selected (rename, hide, retype a link, edit a note),
 // then the diagram itself (theme, filters, notes, layout), its description and
 // its diagnostics.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale, useT, type Key } from '../../i18n';
 import type { Skipped } from '../../io/collect';
 import type { DiagramEdge, DiagramKind, DiagramModel, DiagramNode, SourceRef } from '../../model/types';
+import { relationSentence } from '../../render/notations/edges';
 import { noteNodeId } from '../../render/notes';
 import { THEMES, type ThemeId } from '../../render/themes';
 import type { Focus } from '../Canvas';
@@ -73,8 +74,19 @@ function SourceButton({ at, onSource }: { at?: SourceRef; onSource?(r: SourceRef
   );
 }
 
-function NodePanel({ node, original, edits, commit, onSource, onSelect }: InspectorProps & { node: DiagramNode }) {
+function NodePanel({
+  node,
+  model,
+  original,
+  edits,
+  commit,
+  onSource,
+  onSelect,
+}: InspectorProps & { node: DiagramNode }) {
   const t = useT();
+  const locale = useLocale();
+  // The node's links, so a line can be chosen from the keyboard too (lines are not in the Tab order).
+  const links = model.edges.filter((e) => e.from.node === node.id || e.to.node === node.id);
   const orig = original.nodes.find((n) => n.id === node.id);
   const shown = node.label ?? node.name;
   const rename = (value: string) => {
@@ -115,6 +127,20 @@ function NodePanel({ node, original, edits, commit, onSource, onSelect }: Inspec
         </button>
         <SourceButton at={node.ref ?? node.evidence?.find((x) => x.ref)?.ref} onSource={onSource} />
       </div>
+      {links.length > 0 && (
+        <div className="node-links">
+          <h3 className="sub-h">{t('panel.links')}</h3>
+          <ul className="links">
+            {links.map((e) => (
+              <li key={e.id}>
+                <button type="button" className="link-pick" onClick={() => onSelect({ type: 'edge', id: e.id })}>
+                  {relationSentence(e, model, locale)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -170,9 +196,15 @@ function EdgePanel({ edge, kind, model, original, commit, onSource }: InspectorP
       </label>
     </fieldset>
   );
+  // Chosen from a node's links: the button is gone, so give focus to the heading
+  // (the panel is keyed by edge, so this runs once per edge).
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (document.activeElement === document.body) heading.current?.focus();
+  }, []);
   return (
     <section className="panel" aria-labelledby="sel-h">
-      <h2 id="sel-h" className="panel-h">
+      <h2 id="sel-h" className="panel-h" ref={heading} tabIndex={-1}>
         {name(edge.from.node)} → {name(edge.to.node)}
       </h2>
       {editable && (
