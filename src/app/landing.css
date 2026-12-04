@@ -279,10 +279,15 @@
   border-radius: 2px;
   transform-origin: 0 0;
   background: var(--color-highlight);
-  color: var(--color-accent-strong);
+  /* Darker than the accent: over the highlighted code the accent is only 3.7:1. */
+  color: #9a3412;
   font: 500 12.5px / 20px var(--font-mono);
   white-space: nowrap;
   will-change: transform, opacity;
+}
+
+[data-theme='dark'] .flight {
+  color: var(--color-accent-strong);
 }
 
 /* The stage */

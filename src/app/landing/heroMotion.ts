@@ -77,6 +77,7 @@ export function sweep(p: HeroParts, scene: Scene, o: Options): { anims: Animatio
       const to = target.getBoundingClientRect();
       const fly = document.createElement('span');
       fly.className = 'flight';
+      fly.setAttribute('aria-hidden', 'true'); // a moving copy of a token that stays in the code
       fly.textContent = tok.dataset.name ?? tok.textContent;
       fly.style.left = `${from.left - rootBox.left}px`;
       fly.style.top = `${from.top - rootBox.top}px`;
