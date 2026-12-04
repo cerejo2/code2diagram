@@ -22,6 +22,8 @@ describe('PlantUML export', () => {
     const opens = (text.match(/\{\s*$/gm) ?? []).length;
     const closes = (text.match(/^\s*\}\s*$/gm) ?? []).length;
     expect(opens).toBe(closes);
+    // @startchen rejects an empty name (checked with PlantUML 1.2026.10).
+    expect(text).not.toMatch(/^(entity|relationship) "" /m);
   });
 
   it('uses UML arrows for UML relations', () => {

@@ -176,7 +176,8 @@ function chen(model: DiagramModel, title?: string): string {
     const rel = n.kind === 'relationship' || n.kind === 'identifying-relationship';
     const tag =
       n.kind === 'weak-entity' ? ' <<weak>>' : n.kind === 'identifying-relationship' ? ' <<identifying>>' : '';
-    out.push(`${rel ? 'relationship' : 'entity'} ${q(shown(n))} as ${al.get(n.id)}${tag} {`);
+    // An unnamed relationship (the user has not named the rhombus yet): @startchen rejects "".
+    out.push(`${rel ? 'relationship' : 'entity'} ${q(shown(n) || ' ')} as ${al.get(n.id)}${tag} {`);
     for (const m of n.attributes ?? []) out.push(attr(m, ++k));
     out.push('}');
   }
