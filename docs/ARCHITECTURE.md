@@ -10,7 +10,7 @@ files (folder, zip, paste, GitHub)
   → analyzer → DiagramModel                       src/analyzers/<lang>/
   → layout candidates → score → best              src/layout/
   → scene (themes, notations) → SVG / React       src/render/, src/app/Canvas.tsx
-  → editor, exports                               src/app/, src/export/ (Phase 4)
+  → editor, exports                               src/app/, src/export/
 ```
 
 Analysis and layout run in a Web Worker (`src/worker/`), so the editor never freezes on a large project. The main thread never imports ELK.
@@ -133,6 +133,20 @@ The model from the analyzer is never changed. What the visitor does is kept apar
 ## Landing
 
 The hero runs the real engine on a public example; nothing in it is a picture. `landing/excerpt.ts` builds the code pane from the `file:line` of each drawn node and its fields, in reading order, with gaps marked. `landing/heroMotion.ts` sweeps the set square down the code, lights each name as the scan line passes it, and flies the element names along an arc to their boxes (screen rectangles converted to SVG units through the CTM). The boxes are stamped and the lines inked when their names land. The language chips switch examples with a FLIP of the names in reading order. The choreography waits for `document.fonts.ready`, so the flights start from the final text positions. The gallery and the evidence band load only when they scroll into view.
+
+## Exports
+
+`src/export/` turns what is on screen into six formats; the dialog (`editor/ExportDialog.tsx`) imports it lazily, previews the text formats, downloads or copies to the clipboard, and remembers the last choice.
+
+- **SVG** is `sceneToSvg`, the same primitives as the canvas, with the web fonts it uses embedded as data URLs in a `<style>` so the file looks the same on a machine without them. Optional transparent background.
+- **PNG** draws that SVG on a canvas at 1×, 2× or 4×, capped at 16 384 px a side and 120 M pixels (browsers refuse larger canvases), and says so when it had to scale down.
+- **draw.io** is uncompressed mxGraph XML built from the layout and the scene, not from the SVG, so it can be edited there: classes and tables are swimlane containers with one text cell per member, ER ends use draw.io's own `ERzeroToMany`/`ERmandOne` markers, Chen uses its rhombus and (double) ellipse shapes, flowcharts its terminator, decision and process shapes. Line routes keep their waypoints; labels are child cells of the line. Checked by opening the files in app.diagrams.net.
+- **PlantUML** and **Mermaid** are generated from the model: class diagrams with members and UML arrows, ER with keys and crow's-foot ends, Chen with `@startchen`, the graph kinds as flowcharts. Every public fixture's Mermaid is parsed by Mermaid itself in a test (jsdom), and the end-to-end test renders one with the real library.
+- **JSON** (`.esquadro.json`) holds the analysed model, the edits and the box positions, with a format name and version; it holds no source code. Opening one in the input screen reopens the diagram as it was; with no code behind it, the filters that would need a new analysis are hidden.
+
+## Languages
+
+The interface strings are in `src/i18n/` (Portuguese and English; the English dictionary is typed by the Portuguese one, so a missing key does not compile). Analyzers always write their evidence notes and diagnostics in English, the language of the code; `localizeModel` (`src/analyzers/shared/localize.ts`) translates them to Portuguese inside `safeAnalyze` when the locale is `pt`, with a table of patterns. A test runs every public fixture and fails on any note the table does not cover, so a new analyzer message cannot ship untranslated. Percentages go through `Intl.NumberFormat` (92,3% in Portuguese, 92.3% in English).
 
 ## Performance
 
