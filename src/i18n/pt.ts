@@ -83,6 +83,7 @@ export const pt = {
   'input.github.note':
     'Público, até {files} ficheiros e {mb} MB. Sem conta, o GitHub aceita 60 pedidos por hora a partir do teu endereço; cada repositório gasta um ou dois.',
   'input.recent': 'Continuar',
+  'input.defaultName': 'projeto',
   'input.recent.diagram': 'diagrama (JSON)',
   'input.recent.files': '{n} ficheiro|{n} ficheiros',
   'input.reading': 'A ler {done} de {total} ficheiros…',

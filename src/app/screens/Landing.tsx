@@ -2,7 +2,7 @@
 // a set square reading it, and the engine's real diagram assembling itself on
 // the right (spec: design-system/esquadro/pages/landing-spec.md).
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { useLocale, useT, type Key } from '../../i18n';
+import { formatPercent, useLocale, useT, type Key } from '../../i18n';
 import type { DiagramKind, Lang } from '../../model/types';
 import { edgeSentence } from '../../render/notations/edges';
 import { loadBench } from '../bench';
@@ -438,6 +438,7 @@ function Evidence() {
 
 function Numbers() {
   const t = useT();
+  const locale = useLocale();
   const bench = useAsync('bench', loadBench);
   const langs: Lang[] = ['java', 'c', 'bash', 'sql'];
   return (
@@ -453,7 +454,7 @@ function Numbers() {
           return (
             <li key={l}>
               <span className={`lang-tag lang-${l}`}>{t(`lang.${l}` as Key)}</span>
-              <strong className="stat">{f1 === null ? '—' : `${(f1 * 100).toFixed(1)}%`}</strong>
+              <strong className="stat">{formatPercent(f1, locale)}</strong>
               <span className="muted small">{t('landing.stat')}</span>
             </li>
           );

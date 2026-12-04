@@ -1,17 +1,20 @@
 // "Precisão": the benchmark numbers (bench.json, built by `npm run bench`).
 // Only aggregates are published; the private course material stays private.
-import { useLocale, useT, type Key } from '../../i18n';
+import { formatPercent, useLocale, useT, type Key } from '../../i18n';
 import { LANGS } from '../../model/kinds';
 import { loadBench } from '../bench';
 import { useAsync } from '../useAsync';
 import { ScreenLoading } from './common';
 
-const Score = ({ v }: { v: number | null }) => (
-  <span className="f1">
-    <span className="f1-bar" style={{ width: `${(v ?? 0) * 100}%` }} aria-hidden="true" />
-    <strong>{pct(v)}</strong>
-  </span>
-);
+function Score({ v }: { v: number | null }) {
+  const locale = useLocale();
+  return (
+    <span className="f1">
+      <span className="f1-bar" style={{ width: `${(v ?? 0) * 100}%` }} aria-hidden="true" />
+      <strong>{formatPercent(v, locale)}</strong>
+    </span>
+  );
+}
 
 const ORDER = [
   'nodes',
@@ -24,8 +27,6 @@ const ORDER = [
   'calls',
   'counts',
 ] as const;
-
-const pct = (v: number | null) => (v === null || !Number.isFinite(v) ? '—' : `${(v * 100).toFixed(1)}%`);
 
 export function Accuracy() {
   const t = useT();
@@ -85,8 +86,8 @@ export function Accuracy() {
                         return (
                           <tr key={k}>
                             <th scope="row">{t(`accuracy.${k}` as Key)}</th>
-                            <td>{pct(m.precision)}</td>
-                            <td>{pct(m.recall)}</td>
+                            <td>{formatPercent(m.precision, locale)}</td>
+                            <td>{formatPercent(m.recall, locale)}</td>
                             <td>
                               <Score v={m.f1} />
                             </td>

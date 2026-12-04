@@ -1,6 +1,7 @@
 import type { AnalyzeOptions, Analyzer } from '../types';
 import type { Diagnostic, DiagramKind, DiagramModel, Lang, SourceFile } from '../../model/types';
 import { diagnostic } from './evidence';
+import { localizeModel } from './localize';
 
 export function emptyModel(lang: Lang, kind: DiagramKind, diagnostics: Diagnostic[] = []): DiagramModel {
   return { lang, kind, nodes: [], edges: [], diagnostics };
@@ -15,7 +16,7 @@ export function safeAnalyze(
   kinds: readonly DiagramKind[],
   run: (files: SourceFile[], kind: DiagramKind, opts: AnalyzeOptions) => Promise<DiagramModel>,
 ): Analyzer['analyze'] {
-  return async (files, kind, opts = {}) => {
+  const inner = async (files: SourceFile[], kind: DiagramKind, opts: AnalyzeOptions) => {
     if (!kinds.includes(kind)) {
       return emptyModel(lang, kind, [diagnostic('error', `${lang} analyzer does not produce ${kind}`)]);
     }
@@ -25,5 +26,10 @@ export function safeAnalyze(
       const message = err instanceof Error ? err.message : String(err);
       return emptyModel(lang, kind, [diagnostic('error', `internal error in the ${lang} analyzer: ${message}`)]);
     }
+  };
+  // Notes and diagnostics are written in English and translated at the end.
+  return async (files, kind, opts = {}) => {
+    const model = await inner(files, kind, opts);
+    return opts.locale === 'pt' ? localizeModel(model) : model;
   };
 }

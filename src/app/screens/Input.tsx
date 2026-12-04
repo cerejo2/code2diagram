@@ -76,7 +76,7 @@ export function Input() {
     const items = e.dataTransfer.items;
     const first = e.dataTransfer.files[0];
     if (isDiagram(first, e.dataTransfer.files.length)) return void openDiagram(first!);
-    const name = items.length === 1 && first ? first.name.replace(/\.zip$/i, '') : 'projeto';
+    const name = items.length === 1 && first ? first.name.replace(/\.zip$/i, '') : t('input.defaultName');
     const source: ProjectSource = first?.name.toLowerCase().endsWith('.zip') ? 'zip' : 'folder';
     void accept(name, source, () => fromDataTransfer(items));
   };
@@ -85,7 +85,9 @@ export function Input() {
     if (!files?.length) return;
     const f = files[0]! as File & { webkitRelativePath?: string };
     if (!folder && isDiagram(f, files.length)) return void openDiagram(f);
-    const name = folder ? (f.webkitRelativePath?.split('/')[0] ?? 'projeto') : f.name.replace(/\.zip$/i, '');
+    const name = folder
+      ? (f.webkitRelativePath?.split('/')[0] ?? t('input.defaultName'))
+      : f.name.replace(/\.zip$/i, '');
     const zip = !folder && files.length === 1 && f.name.toLowerCase().endsWith('.zip');
     void accept(name, folder ? 'folder' : zip ? 'zip' : 'files', () => fromFileList(files));
   };

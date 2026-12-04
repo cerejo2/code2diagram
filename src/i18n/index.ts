@@ -47,3 +47,20 @@ export function useT(): (key: Key, vars?: Record<string, string | number>) => st
   const locale = useLocale();
   return (key, vars) => translate(locale, key, vars);
 }
+
+const percentFormats = new Map<Locale, Intl.NumberFormat>();
+
+/** 0.923 → "92,3%" in Portuguese, "92.3%" in English; null or NaN → "—". */
+export function formatPercent(v: number | null | undefined, locale: Locale): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
+  let f = percentFormats.get(locale);
+  if (!f) {
+    f = new Intl.NumberFormat(locale === 'pt' ? 'pt-PT' : 'en-GB', {
+      style: 'percent',
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    percentFormats.set(locale, f);
+  }
+  return f.format(v);
+}

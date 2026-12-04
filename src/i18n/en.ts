@@ -84,6 +84,7 @@ export const en: Dict = {
   'input.github.note':
     'Public, up to {files} files and {mb} MB. Without an account GitHub allows 60 requests an hour from your address; each repository takes one or two.',
   'input.recent': 'Continue',
+  'input.defaultName': 'project',
   'input.recent.diagram': 'diagram (JSON)',
   'input.recent.files': '{n} file|{n} files',
   'input.reading': 'Reading {done} of {total} files…',
