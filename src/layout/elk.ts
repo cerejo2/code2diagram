@@ -48,6 +48,13 @@ export async function placeWithElk(
   edges: readonly ElkInputEdge[],
   opts: ElkPlacementOptions = {},
 ): Promise<Map<string, Rect>> {
+  // A lone node needs no layout, and an ELK call costs milliseconds; this is
+  // where ELK puts it (its default padding: 12 for layered, 50 for stress).
+  if (ids.length === 1) {
+    const s = sizes.get(ids[0]!)!;
+    const pad = opts.algorithm === 'stress' ? 50 : 12;
+    return new Map([[ids[0]!, { x: pad, y: pad, width: s.width, height: s.height }]]);
+  }
   const layoutOptions: LayoutOptions = {
     'elk.algorithm': opts.algorithm ?? 'layered',
     'elk.stress.desiredEdgeLength': String((opts.layerSpacing ?? 80) + 160),

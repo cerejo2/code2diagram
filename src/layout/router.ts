@@ -6,6 +6,12 @@
 // (point, direction) states. The cost is length + a penalty per bend + a
 // penalty for running along or across a line that was routed earlier, so the
 // result has few bends, keeps off the boxes and avoids crossings when it can.
+//
+// Speed: the grid has O(boxes²) points, but A* only visits a small part of it,
+// so nothing is computed per grid point up front. Whether a point is inside a
+// box is asked of a bucket index when A* first reaches it; the search arrays
+// are reused between routes and reset by a generation stamp; committed lines
+// are indexed by coordinate. The result is the same as checking everything.
 import { segmentHitsRect, sidePoint, simplify } from './geometry';
 import type { Point, Rect, Side } from './types';
 
@@ -54,6 +60,30 @@ const DIRS: Point[] = [
   { x: -1, y: 0 },
 ];
 const sideDir: Record<Side, number> = { top: 0, right: 1, bottom: 2, left: 3 };
+
+const NONE: readonly number[] = [];
+/** Size of a bucket in the obstacle index, in px. */
+const BUCKET = 128;
+const bucketKey = (bx: number, by: number) => (bx + 0x8000) * 0x10000 + (by + 0x8000);
+
+/** Segments [at, from, to] (flat, 3 numbers each) sorted by `at`. */
+function sortedBy(flat: readonly number[]): { at: Float64Array; seg: Int32Array } {
+  const n = flat.length / 3;
+  const order = Array.from({ length: n }, (_, k) => k).sort((a, b) => flat[3 * a]! - flat[3 * b]!);
+  return { at: Float64Array.from(order, (k) => flat[3 * k]!), seg: Int32Array.from(order) };
+}
+
+/** First index whose value is greater than x. */
+function upperBound(sorted: Float64Array, x: number): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid]! <= x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
 
 class MinHeap {
   private keys: number[] = [];
@@ -123,6 +153,25 @@ export class Router {
   private group = '';
 
   private readonly boxes: readonly Rect[];
+  /** Boxes grown by margin - 1, and a bucket index over them for point queries. */
+  private readonly obstacles: Rect[];
+  private readonly buckets = new Map<number, number[]>();
+
+  /** Committed segments by exact coordinate (segment numbers, in commit order). */
+  private hAt = new Map<number, number[]>();
+  private vAt = new Map<number, number[]>();
+  /** Committed segments sorted by coordinate, rebuilt after commits, for crossing queries. */
+  private hSorted: { at: Float64Array; seg: Int32Array } | undefined;
+  private vSorted: { at: Float64Array; seg: Int32Array } | undefined;
+
+  /** Search scratch, reused across routes; an entry is valid only when its stamp equals gen. */
+  private gen = 0;
+  private stamp = new Uint32Array(0);
+  private dist = new Float64Array(0);
+  private prev = new Int32Array(0);
+  private doneStamp = new Uint32Array(0);
+  private freeStamp = new Uint32Array(0);
+  private freeVal = new Uint8Array(0);
 
   constructor(boxes: readonly Rect[], opts: RouterOptions = {}) {
     this.boxes = boxes;
@@ -130,6 +179,34 @@ export class Router {
     this.bendCost = opts.bendCost ?? 60;
     this.overlapCost = opts.overlapCost ?? 30;
     this.crossCost = opts.crossCost ?? 90;
+    const m = this.margin;
+    // Obstacles: every box, kept at a distance of margin - 1 (so lines may run exactly at margin).
+    this.obstacles = boxes.map((b) => ({
+      x: b.x - m + 1,
+      y: b.y - m + 1,
+      width: b.width + 2 * m - 2,
+      height: b.height + 2 * m - 2,
+    }));
+    this.obstacles.forEach((o, i) => {
+      for (let bx = Math.floor(o.x / BUCKET); bx <= Math.floor((o.x + o.width) / BUCKET); bx++)
+        for (let by = Math.floor(o.y / BUCKET); by <= Math.floor((o.y + o.height) / BUCKET); by++) {
+          const k = bucketKey(bx, by);
+          const list = this.buckets.get(k);
+          if (list) list.push(i);
+          else this.buckets.set(k, [i]);
+        }
+    });
+  }
+
+  /** True when (x, y) is strictly inside some obstacle. */
+  private inside(x: number, y: number): boolean {
+    const list = this.buckets.get(bucketKey(Math.floor(x / BUCKET), Math.floor(y / BUCKET)));
+    if (!list) return false;
+    for (const i of list) {
+      const o = this.obstacles[i]!;
+      if (x > o.x && x < o.x + o.width && y > o.y && y < o.y + o.height) return true;
+    }
+    return false;
   }
 
   /** Records a polyline (a routed edge, a trunk) so later routes avoid running along or across it. */
@@ -138,11 +215,21 @@ export class Router {
       const a = points[i - 1]!;
       const b = points[i]!;
       if (a.y === b.y) {
+        const k = this.hg.length;
         this.h.push(a.y, Math.min(a.x, b.x), Math.max(a.x, b.x));
         this.hg.push(group);
+        const list = this.hAt.get(a.y);
+        if (list) list.push(k);
+        else this.hAt.set(a.y, [k]);
+        this.hSorted = undefined;
       } else if (a.x === b.x) {
+        const k = this.vg.length;
         this.v.push(a.x, Math.min(a.y, b.y), Math.max(a.y, b.y));
         this.vg.push(group);
+        const list = this.vAt.get(a.x);
+        if (list) list.push(k);
+        else this.vAt.set(a.x, [k]);
+        this.vSorted = undefined;
       }
     }
   }
@@ -155,31 +242,50 @@ export class Router {
     if (ay === by) {
       const x1 = Math.min(ax, bx);
       const x2 = Math.max(ax, bx);
-      for (let i = 0; i < h.length; i += 3) {
-        if (h[i] !== ay) continue;
+      // Running along a line at the same y (commit order, as the sum is order-sensitive).
+      for (const k of this.hAt.get(ay) ?? NONE) {
+        const i = 3 * k;
         const o = Math.min(x2, h[i + 2]!) - Math.max(x1, h[i + 1]!);
-        if (o > 0.5) cost += this.joins(this.hg[i / 3]!) ? -o * 0.6 : this.overlapCost + o * 0.5;
+        if (o > 0.5) cost += this.joins(this.hg[k]!) ? -o * 0.6 : this.overlapCost + o * 0.5;
       }
-      for (let i = 0; i < v.length; i += 3) {
-        const x = v[i]!;
-        if (x > x1 && x < x2 && ay > v[i + 1]! && ay < v[i + 2]! && !this.joins(this.vg[i / 3]!))
-          cost += this.crossCost;
+      // Crossing vertical lines with x1 < x < x2.
+      const vs = (this.vSorted ??= sortedBy(v));
+      for (let j = upperBound(vs.at, x1); j < vs.at.length && vs.at[j]! < x2; j++) {
+        const k = vs.seg[j]!;
+        const i = 3 * k;
+        if (ay > v[i + 1]! && ay < v[i + 2]! && !this.joins(this.vg[k]!)) cost += this.crossCost;
       }
     } else {
       const y1 = Math.min(ay, by);
       const y2 = Math.max(ay, by);
-      for (let i = 0; i < v.length; i += 3) {
-        if (v[i] !== ax) continue;
+      for (const k of this.vAt.get(ax) ?? NONE) {
+        const i = 3 * k;
         const o = Math.min(y2, v[i + 2]!) - Math.max(y1, v[i + 1]!);
-        if (o > 0.5) cost += this.joins(this.vg[i / 3]!) ? -o * 0.6 : this.overlapCost + o * 0.5;
+        if (o > 0.5) cost += this.joins(this.vg[k]!) ? -o * 0.6 : this.overlapCost + o * 0.5;
       }
-      for (let i = 0; i < h.length; i += 3) {
-        const y = h[i]!;
-        if (y > y1 && y < y2 && ax > h[i + 1]! && ax < h[i + 2]! && !this.joins(this.hg[i / 3]!))
-          cost += this.crossCost;
+      const hs = (this.hSorted ??= sortedBy(h));
+      for (let j = upperBound(hs.at, y1); j < hs.at.length && hs.at[j]! < y2; j++) {
+        const k = hs.seg[j]!;
+        const i = 3 * k;
+        if (ax > h[i + 1]! && ax < h[i + 2]! && !this.joins(this.hg[k]!)) cost += this.crossCost;
       }
     }
     return cost;
+  }
+
+  /** Makes the scratch arrays big enough for a grid of `points` points. */
+  private reserve(points: number): void {
+    if (this.freeStamp.length < points) {
+      this.freeStamp = new Uint32Array(points);
+      this.freeVal = new Uint8Array(points);
+    }
+    const states = points * 4;
+    if (this.stamp.length < states) {
+      this.stamp = new Uint32Array(states);
+      this.dist = new Float64Array(states);
+      this.prev = new Int32Array(states);
+      this.doneStamp = new Uint32Array(states);
+    }
   }
 
   /** A committed segment of the same group as the line being routed: running along it merges the lines. */
@@ -200,14 +306,6 @@ export class Router {
       });
     const starts = ports(req.from, fromSides, req.fromT);
     const goals = ports(req.to, toSides, req.toT);
-
-    // Obstacles: every box, kept at a distance of margin - 1 (so lines may run exactly at margin).
-    const obstacles = this.boxes.map((b) => ({
-      x: b.x - m + 1,
-      y: b.y - m + 1,
-      width: b.width + 2 * m - 2,
-      height: b.height + 2 * m - 2,
-    }));
 
     const xsSet = new Set<number>();
     const ysSet = new Set<number>();
@@ -236,17 +334,20 @@ export class Router {
     const ny = ys.length;
     const idx = (ix: number, iy: number) => iy * nx + ix;
 
-    const inside = (x: number, y: number) =>
-      obstacles.some((o) => x > o.x && x < o.x + o.width && y > o.y && y < o.y + o.height);
-    const free = new Uint8Array(nx * ny);
-    for (let iy = 0; iy < ny; iy++)
-      for (let ix = 0; ix < nx; ix++) free[idx(ix, iy)] = inside(xs[ix]!, ys[iy]!) ? 0 : 1;
-
-    const segFree = (ax: number, ay: number, bx: number, by: number) => {
-      const mx = (ax + bx) / 2;
-      const my = (ay + by) / 2;
-      return !inside(mx, my);
+    // Free grid points, decided when A* first reaches them.
+    this.gen++;
+    const gen = this.gen;
+    this.reserve(nx * ny);
+    const { freeStamp, freeVal, stamp, dist, prev, doneStamp } = this;
+    const free = (q: number) => {
+      if (freeStamp[q] !== gen) {
+        const ix = q % nx;
+        freeStamp[q] = gen;
+        freeVal[q] = this.inside(xs[ix]!, ys[(q - ix) / nx]!) ? 0 : 1;
+      }
+      return freeVal[q] === 1;
     };
+    const distOf = (st: number) => (stamp[st] === gen ? dist[st]! : Infinity);
 
     const xi = new Map(xs.map((v, i) => [v, i]));
     const yi = new Map(ys.map((v, i) => [v, i]));
@@ -259,9 +360,6 @@ export class Router {
       goalAt.set(gi, list);
     }
 
-    const N = nx * ny * 4;
-    const dist = new Float64Array(N).fill(Infinity);
-    const prev = new Int32Array(N).fill(-1);
     const heap = new MinHeap();
     const tx = goals.reduce((s, g) => s + g.stub.x, 0) / goals.length;
     const ty = goals.reduce((s, g) => s + g.stub.y, 0) / goals.length;
@@ -274,18 +372,19 @@ export class Router {
       const dir = sideDir[s.side];
       const st = p * 4 + dir;
       const c = m + (req.fromSideCost?.[s.side] ?? 0);
-      if (c < dist[st]!) {
+      if (c < distOf(st)) {
+        stamp[st] = gen;
         dist[st] = c;
+        prev[st] = -1;
         heap.push(c + h(ix, iy), st);
       }
     }
 
     let best: { state: number; cost: number; goal: { side: Side; port: Point } } | undefined;
-    const done = new Uint8Array(N);
     while (heap.size) {
       const st = heap.pop();
-      if (done[st]) continue;
-      done[st] = 1;
+      if (doneStamp[st] === gen) continue;
+      doneStamp[st] = gen;
       const d = dist[st]!;
       if (best && d >= best.cost) break;
       const p = st >> 2;
@@ -307,16 +406,17 @@ export class Router {
         const jy = iy + v.y;
         if (jx < 0 || jy < 0 || jx >= nx || jy >= ny) continue;
         const q = idx(jx, jy);
-        if (!free[q] && !goalAt.has(q)) continue;
+        if (!goalAt.has(q) && !free(q)) continue;
         const ax = xs[ix]!;
         const ay = ys[iy]!;
         const bx = xs[jx]!;
         const by = ys[jy]!;
-        if (!segFree(ax, ay, bx, by)) continue;
+        if (this.inside((ax + bx) / 2, (ay + by) / 2)) continue;
         const len = Math.abs(bx - ax) + Math.abs(by - ay);
         const c = d + len + (nd === dir ? 0 : this.bendCost) + this.interference(ax, ay, bx, by);
         const ns = q * 4 + nd;
-        if (c < dist[ns]!) {
+        if (c < distOf(ns)) {
+          stamp[ns] = gen;
           dist[ns] = c;
           prev[ns] = st;
           heap.push(c + h(jx, jy), ns);
