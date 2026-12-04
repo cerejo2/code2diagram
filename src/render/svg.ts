@@ -97,20 +97,29 @@ function el(p: Prim, scene: Scene): string {
   return text !== undefined ? `<${tag} ${a}>${esc(text)}</${tag}>` : `<${tag} ${a}/>`;
 }
 
-export function sceneToSvg(scene: Scene, title?: string): string {
+export interface SvgOptions {
+  /** No background (and no squared paper): for pasting over another page. */
+  transparent?: boolean;
+  /** CSS placed in the SVG, such as @font-face rules with embedded fonts. */
+  css?: string;
+}
+
+export function sceneToSvg(scene: Scene, title?: string, opts: SvgOptions = {}): string {
   const parts: string[] = [];
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${scene.width}" height="${scene.height}" viewBox="0 0 ${scene.width} ${scene.height}">`,
   );
   if (title) parts.push(`<title>${esc(title)}</title>`);
-  if (scene.paper) {
-    const g = scene.paper.pitch;
+  if (opts.css) parts.push(`<style>${opts.css.replace(/</g, '\\3c ')}</style>`);
+  const paper = !opts.transparent && scene.paper;
+  if (paper) {
+    const g = paper.pitch;
     parts.push(
-      `<defs><pattern id="paper" width="${g}" height="${g}" patternUnits="userSpaceOnUse"><path d="M${g} 0H0V${g}" fill="none" stroke="${scene.paper.line}" stroke-width="1"/></pattern></defs>`,
+      `<defs><pattern id="paper" width="${g}" height="${g}" patternUnits="userSpaceOnUse"><path d="M${g} 0H0V${g}" fill="none" stroke="${paper.line}" stroke-width="1"/></pattern></defs>`,
     );
   }
-  parts.push(`<rect width="100%" height="100%" fill="${scene.background}"/>`);
-  if (scene.paper) parts.push(`<rect width="100%" height="100%" fill="url(#paper)"/>`);
+  if (!opts.transparent) parts.push(`<rect width="100%" height="100%" fill="${scene.background}"/>`);
+  if (paper) parts.push(`<rect width="100%" height="100%" fill="url(#paper)"/>`);
   for (const e of scene.edges)
     parts.push(
       `<g data-edge="${esc(e.id)}">${[...e.lines, ...e.heads, ...e.labels].map((p) => el(p, scene)).join('')}</g>`,
