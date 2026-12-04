@@ -836,6 +836,39 @@ select:focus-visible {
   grid-template-rows: minmax(0, 1fr) auto;
 }
 
+.stage-wrap.limited {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.limit-note {
+  padding: 8px var(--space-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px var(--space-md);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-card);
+  font-size: 14px;
+}
+
+.limit-note p {
+  margin: 0;
+  max-width: 70ch;
+}
+
+.limit-note label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.limit-note select {
+  min-height: 36px;
+  max-width: min(60vw, 320px);
+}
+
 .stage-wrap.busy::before {
   content: '';
   position: absolute;

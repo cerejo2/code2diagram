@@ -50,6 +50,8 @@ export interface Edits {
   filters: Filters;
   candidate: number;
   theme?: ThemeId;
+  /** Large diagrams: the group (package, file, schema) shown; see model/limit. */
+  focus?: string;
 }
 
 export const emptyEdits = (): Edits => ({

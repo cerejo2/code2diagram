@@ -85,10 +85,12 @@ export function Input() {
     if (!files?.length) return;
     const f = files[0]! as File & { webkitRelativePath?: string };
     if (!folder && isDiagram(f, files.length)) return void openDiagram(f);
-    const name = folder
-      ? (f.webkitRelativePath?.split('/')[0] ?? t('input.defaultName'))
-      : f.name.replace(/\.zip$/i, '');
     const zip = !folder && files.length === 1 && f.name.toLowerCase().endsWith('.zip');
+    const name = folder
+      ? f.webkitRelativePath?.split('/')[0] || t('input.defaultName')
+      : files.length === 1
+        ? f.name.replace(/\.zip$/i, '')
+        : t('input.defaultName');
     void accept(name, folder ? 'folder' : zip ? 'zip' : 'files', () => fromFileList(files));
   };
 

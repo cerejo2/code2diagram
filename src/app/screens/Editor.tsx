@@ -6,6 +6,7 @@ import { useLocale, useT, type Key } from '../../i18n';
 import { rerouteLayout } from '../../layout/reroute';
 import type { Point } from '../../layout/types';
 import { langOfKind } from '../../model/kinds';
+import { limitModel, MAX_NODES } from '../../model/limit';
 import type { DiagramKind, SourceRef } from '../../model/types';
 import { buildScene, prepareLayout } from '../../render';
 import { noteNodeId, withNotes } from '../../render/notes';
@@ -108,15 +109,20 @@ function EditorBody({
   const optsKey = JSON.stringify(analyzeOptions(edits.filters, locale));
   const analysed = useAsync(`${project.id}|${kind}|${optsKey}`, () => analyze(project, kind, edits.filters, locale));
   const original = analysed.loading ? undefined : analysed.value;
-  const model = useMemo(() => (original ? applyEdits(original, edits) : undefined), [original, edits]);
+  const limited = useMemo(
+    () => (original ? limitModel(applyEdits(original, edits), edits.focus) : undefined),
+    [original, edits],
+  );
+  const model = limited?.model;
 
   // Layout depends on which elements are there and which members they show.
   const f = edits.filters;
-  const plain = !edits.hidden.length && JSON.stringify(f) === JSON.stringify(DEFAULT_FILTERS);
+  const plain =
+    !edits.hidden.length && JSON.stringify(f) === JSON.stringify(DEFAULT_FILTERS) && edits.focus === undefined;
   const structure = model
     ? plain
       ? `${project.id}|${kind}|base`
-      : `${project.id}|${kind}|${optsKey}|${[...edits.hidden].sort().join(',')}|${f.constructors}${f.privates}`
+      : `${project.id}|${kind}|${optsKey}|${[...edits.hidden].sort().join(',')}|${f.constructors}${f.privates}|${limited?.focus ?? ''}`
     : null;
   const lay = useAsync(structure && `${structure}|${theme}|${locale}`, () =>
     layoutsFor(structure!, model!, theme, locale),
@@ -242,6 +248,8 @@ function EditorBody({
   }, [scene, shown]);
 
   const busy = analysed.loading || lay.loading;
+  const over = !!limited?.groups.length;
+  const lang = langOfKind(kind);
   const empty = model && !model.nodes.length;
 
   return (
@@ -318,7 +326,34 @@ function EditorBody({
       </div>
 
       <div className="workbench">
-        <div className={`stage-wrap${busy ? ' busy' : ''}`} aria-busy={busy}>
+        <div className={`stage-wrap${busy ? ' busy' : ''}${over ? ' limited' : ''}`} aria-busy={busy}>
+          {over && limited && (
+            <div className="limit-note" role="status">
+              <p>
+                {t(`editor.limit.note.${lang}` as Key, { n: limited.total })}
+                {limited.truncated && ` ${t('editor.limit.truncated', { max: MAX_NODES })}`}
+              </p>
+              {limited.groups.length > 1 && (
+                <label>
+                  <span>{t(`editor.limit.group.${lang}` as Key)}</span>
+                  <select
+                    value={limited.focus}
+                    onChange={(e) => {
+                      const focus = e.target.value;
+                      commit((x) => ({ ...x, focus, candidate: 0 }));
+                      setSelected(null);
+                    }}
+                  >
+                    {limited.groups.map((g) => (
+                      <option key={g.key} value={g.key}>
+                        {`${g.key || t('editor.limit.none')} (${g.count})`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
           {empty ? (
             <p className="empty">{t('editor.empty')}</p>
           ) : !scene ? (

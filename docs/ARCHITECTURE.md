@@ -134,7 +134,15 @@ The model from the analyzer is never changed. What the visitor does is kept apar
 
 The hero runs the real engine on a public example; nothing in it is a picture. `landing/excerpt.ts` builds the code pane from the `file:line` of each drawn node and its fields, in reading order, with gaps marked. `landing/heroMotion.ts` sweeps the set square down the code, lights each name as the scan line passes it, and flies the element names along an arc to their boxes (screen rectangles converted to SVG units through the CTM). The boxes are stamped and the lines inked when their names land. The language chips switch examples with a FLIP of the names in reading order. The choreography waits for `document.fonts.ready`, so the flights start from the final text positions. The gallery and the evidence band load only when they scroll into view.
 
-## Shared rules
+## Performance
+
+The budget is a 200-file Java project analysed and drawn in under 3 s (`e2e/performance.spec.ts` measures it in the production build, from picking the files to the class diagram on screen: about 2.3 s on a laptop). Three things keep it there:
+
+- **Large diagrams are shown one group at a time** (`src/model/limit.ts`). Above 60 elements, the editor and the thumbnails draw one package (Java), file (C, Bash) or schema (SQL), the largest by default, with a notice and a picker. The chosen group is part of the edits, so undo, saving and the JSON export keep it. A group that is itself over 60 keeps its 60 most connected elements. The limit is above every real course project in the fixtures (the largest has 48), so none of them changes. The synthetic project (`src/bench/synthetic.ts`) has 380 classes; drawn whole it took over two minutes, mostly in routing, and could not be read anyway.
+- **The router only works where A\* goes.** The grid has O(boxes²) points; deciding up front which ones are inside a box cost boxes × points per line. Now a point is checked against a bucket index of the boxes when the search first reaches it, the search arrays are reused between lines and reset by a generation stamp, and committed lines are indexed by coordinate (an exact-y map for overlaps, a sorted array for crossings). A lone node skips ELK. Every candidate layout of all 274 fixture diagrams is byte-identical before and after (checked by dumping them), and laying them all out went from 46 s to 27 s.
+- **The first download is small.** The landing page is in the first bundle; the other screens are `React.lazy` chunks, fflate loads only when a zip arrives, the exporters only when the export dialog opens, and each tree-sitter grammar (`.wasm`) only when a file of its language is analysed. The worker, with ELK, starts on first use. First load: about 112 kB of JavaScript gzipped, most of it React.
+
+
 
 Syntax errors are found with an iterative walk (`syntaxDiagnostics`), because a stack overflow that unwinds through web-tree-sitter's WASM frames leaves the parser unusable for the next file.
 
@@ -143,7 +151,7 @@ Syntax errors are found with an iterative walk (`syntaxDiagnostics`), because a 
 - **TypeScript 7** (the native compiler), `strict` plus `noUncheckedIndexedAccess`. One `tsconfig.json` covers `src/` and `scripts/`, so `npx tsc --noEmit` checks everything.
 - **oxlint** instead of ESLint. typescript-eslint does not support TypeScript 7 yet, and oxlint covers the React, hooks, import, Vitest and TypeScript rules we need while running in milliseconds. `npm run lint` fails on warnings.
 - **Prettier** for formatting, **Vitest** for tests (Node environment), **tsx** for scripts.
-- **Playwright** for one end-to-end test (`e2e/flow.spec.ts`) against the production build in `vite preview`: open an example, choose the class diagram, drag a box, check undo, export the SVG and check the file. CI runs it after the build.
+- **Playwright** for the end-to-end tests: `e2e/performance.spec.ts` (the 3 s budget) and `e2e/flow.spec.ts` (open an example, drag a box, check undo, every export, reopen the JSON, switch language), against the production build in `vite preview`. CI runs them after the build.
 
 ## Fixtures and the bench
 
