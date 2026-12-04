@@ -26,7 +26,10 @@ export interface RouteRequest {
   /** Where along each side the port sits, 0..1. Keyed by side so a later pass can spread ports. */
   fromT?: Partial<Record<Side, number>>;
   toT?: Partial<Record<Side, number>>;
-  /** Lines of one group (flow lines into the same node) may run together and cross freely: they merge. */
+  /**
+   * Lines of one group (flow lines into the same node) may run together and cross freely: they merge.
+   * Several keys are separated by spaces; lines that share any key merge.
+   */
   group?: string;
 }
 
@@ -151,6 +154,8 @@ export class Router {
   private hg: string[] = [];
   private vg: string[] = [];
   private group = '';
+  private groupKeys: string[] = [];
+  private joinsMemo = new Map<string, boolean>();
 
   private readonly boxes: readonly Rect[];
   /** Boxes grown by margin - 1, and a bucket index over them for point queries. */
@@ -290,11 +295,21 @@ export class Router {
 
   /** A committed segment of the same group as the line being routed: running along it merges the lines. */
   private joins(g: string): boolean {
-    return this.group !== '' && g === this.group;
+    if (this.group === '' || g === '') return false;
+    if (g === this.group) return true;
+    if (this.groupKeys.length < 2 && !g.includes(' ')) return false;
+    let hit = this.joinsMemo.get(g);
+    if (hit === undefined) {
+      hit = g.split(' ').some((k) => this.groupKeys.includes(k));
+      this.joinsMemo.set(g, hit);
+    }
+    return hit;
   }
 
   route(req: RouteRequest): RouteResult {
     this.group = req.group ?? '';
+    this.groupKeys = this.group ? this.group.split(' ') : [];
+    this.joinsMemo.clear();
     const m = this.margin;
     const fromSides = req.fromSides ?? ALL_SIDES;
     const toSides = req.toSides ?? ALL_SIDES;

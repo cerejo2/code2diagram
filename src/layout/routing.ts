@@ -11,8 +11,14 @@ export interface EdgePolicy {
   toSides?: readonly Side[];
   fromSideCost?: Partial<Record<Side, number>>;
   toSideCost?: Partial<Record<Side, number>>;
-  /** Edges with the same group merge into one line where they meet (flowchart joins). */
+  /** Edges with the same group merge into one line where they meet (flowchart joins); several keys are space-separated. */
   group?: string;
+}
+
+/** The group key that makes this end share a port: `to:X` at the target end, `from:X` at the source end. */
+function slotOf(group: string | undefined, which: 'from' | 'to'): string | undefined {
+  const key = group?.split(' ').find((k) => k.startsWith(`${which}:`));
+  return key ? `g:${key}` : undefined;
 }
 
 export interface RoutingOptions {
@@ -272,7 +278,7 @@ function spreadPorts(
         edge: r.edge.id,
         which,
         key: side === 'top' || side === 'bottom' ? far.x : far.y,
-        slot: r.group && r.group.startsWith(`${which}:`) ? `g:${r.group}` : `${which}:${r.edge.id}`,
+        slot: slotOf(r.group, which) ?? `${which}:${r.edge.id}`,
       });
       bySide.set(k, list);
     }
@@ -378,9 +384,14 @@ export function placeLabels(
       segmentHitsRect(a, c, { x: b.x - 2, y: b.y - 2, width: b.width + 4, height: b.height + 4 }, 0),
     );
 
-  const place = (route: EdgeRoute, text: string, at: PlacedLabel['at']) => {
+  const place = (route: EdgeRoute, text: string, at: PlacedLabel['at'], trimShared = false) => {
     const s = size(text);
-    const pts = at === 'target' ? [...route.points].reverse() : route.points;
+    let pts = at === 'target' ? [...route.points].reverse() : route.points;
+    // A line that joins another before its target is labelled where it is still on its own,
+    // so the label does not seem to name the line it joined.
+    if (trimShared) {
+      while (pts.length > 2 && sharesSegment(pts[0]!, pts[1]!, route, routes)) pts = pts.slice(1);
+    }
     const cands: Rect[] = [];
     if (at === 'middle') {
       // Middle of the longest segment.
@@ -451,10 +462,32 @@ export function placeLabels(
     const route = routes[e.id];
     if (!route) continue;
     const t = endTexts(e);
-    if (t.source) place(route, t.source, atTarget?.has(e.id) ? 'target' : 'source');
+    if (t.source) {
+      if (atTarget?.has(e.id)) place(route, t.source, 'target', true);
+      else place(route, t.source, 'source');
+    }
     if (t.target) place(route, t.target, 'target');
     if (t.middle) place(route, t.middle, 'middle');
   }
+}
+
+/** True when segment a–b lies on a segment of another route (two lines merged there). */
+function sharesSegment(a: Point, b: Point, self: EdgeRoute, routes: Record<string, EdgeRoute>): boolean {
+  for (const r of Object.values(routes)) {
+    if (r === self) continue;
+    for (let i = 1; i < r.points.length; i++) {
+      const p = r.points[i - 1]!;
+      const q = r.points[i]!;
+      if (a.x === b.x && p.x === q.x && p.x === a.x) {
+        const [lo, hi] = [Math.min(p.y, q.y), Math.max(p.y, q.y)];
+        if (Math.min(a.y, b.y) >= lo && Math.max(a.y, b.y) <= hi) return true;
+      } else if (a.y === b.y && p.y === q.y && p.y === a.y) {
+        const [lo, hi] = [Math.min(p.x, q.x), Math.max(p.x, q.x)];
+        if (Math.min(a.x, b.x) >= lo && Math.max(a.x, b.x) <= hi) return true;
+      }
+    }
+  }
+  return false;
 }
 
 /** Number of placed labels that overlap a node, a line or another label. */

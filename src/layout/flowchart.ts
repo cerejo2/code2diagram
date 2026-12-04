@@ -278,7 +278,11 @@ export function layoutFlowchart(input: LayoutInput): Layout[] {
     const policy = (e: DiagramEdge): EdgePolicy => {
       const p = sides(e);
       // A case is drawn as a comb: one stem out of the decision, a bar, one drop per arm.
-      if (arms.has(e.id)) return { fromSides: ['bottom'], toSides: ['top'], group: `from:${e.from.node}` };
+      // An arm into a node other lines also reach joins them before it, as well as the comb.
+      if (arms.has(e.id)) {
+        const join = (into.get(e.to.node) ?? 0) > 1 ? ` to:${e.to.node}` : '';
+        return { fromSides: ['bottom'], toSides: ['top'], group: `from:${e.from.node}${join}` };
+      }
       return (into.get(e.to.node) ?? 0) > 1 ? { ...p, group: `to:${e.to.node}` } : p;
     };
     const sides = (e: DiagramEdge): EdgePolicy => {
