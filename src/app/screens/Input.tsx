@@ -17,7 +17,8 @@ import type { Lang } from '../../model/types';
 import { EXAMPLES } from '../examples';
 import { navigate } from '../router';
 import { forgetProject, loadRecent, type ProjectSource, type RecentProject } from '../state/persist';
-import { createProject } from '../state/project';
+import { parseDiagramFile } from '../../export/json';
+import { createDiagramProject, createProject } from '../state/project';
 import { ArrowRight, Clipboard, Close, FileIcon, Folder, GitHub, Upload } from '../ui/icons';
 import { useAsync } from '../useAsync';
 
@@ -53,11 +54,28 @@ export function Input() {
     }
   };
 
+  /** An Esquadro diagram file opens straight in the editor. */
+  const openDiagram = async (file: File) => {
+    setError(null);
+    setBusy({ text: t('input.readingLocal') });
+    try {
+      const d = parseDiagramFile(await file.text());
+      const project = await createDiagramProject(d);
+      navigate({ page: 'editor', project: project.ref, kind: d.kind, theme: d.theme });
+    } catch (e) {
+      setError(t(e instanceof Error && e.message === 'version' ? 'input.err.jsonVersion' : 'input.err.json'));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const isDiagram = (f: File | undefined, count: number) => !!f && count === 1 && /\.json$/i.test(f.name);
+
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setOver(false);
     const items = e.dataTransfer.items;
     const first = e.dataTransfer.files[0];
+    if (isDiagram(first, e.dataTransfer.files.length)) return void openDiagram(first!);
     const name = items.length === 1 && first ? first.name.replace(/\.zip$/i, '') : 'projeto';
     const source: ProjectSource = first?.name.toLowerCase().endsWith('.zip') ? 'zip' : 'folder';
     void accept(name, source, () => fromDataTransfer(items));
@@ -66,6 +84,7 @@ export function Input() {
   const pick = (files: FileList | null, folder: boolean) => {
     if (!files?.length) return;
     const f = files[0]! as File & { webkitRelativePath?: string };
+    if (!folder && isDiagram(f, files.length)) return void openDiagram(f);
     const name = folder ? (f.webkitRelativePath?.split('/')[0] ?? 'projeto') : f.name.replace(/\.zip$/i, '');
     const zip = !folder && files.length === 1 && f.name.toLowerCase().endsWith('.zip');
     void accept(name, folder ? 'folder' : zip ? 'zip' : 'files', () => fromFileList(files));
@@ -202,7 +221,9 @@ function Recent({ list, onForget }: { list: RecentProject[]; onForget(id: string
           <li key={r.id}>
             <a href={`#/projeto/${r.id}`}>
               <span className="ex-name">{r.name}</span>
-              <span className="ex-desc">{t('input.recent.files', { n: r.files })}</span>
+              <span className="ex-desc">
+                {r.source === 'json' ? t('input.recent.diagram') : t('input.recent.files', { n: r.files })}
+              </span>
             </a>
             <button
               type="button"

@@ -37,6 +37,9 @@ describe('draw.io export', () => {
         missing.push(`${c.getAttribute('id')} has no start`);
     }
     expect(missing).toEqual([]);
+    // Edge labels are vertices inside their edge (draw.io draws nothing otherwise).
+    const labels = cells.filter((c) => c.getAttribute('style')?.startsWith('edgeLabel'));
+    expect(labels.every((c) => c.getAttribute('vertex') === '1')).toBe(true);
     // Top-level shapes keep the layout's boxes.
     model.nodes.forEach((n, i) => {
       const cell = doc.querySelector(`mxCell[id="n${i + 1}"] > mxGeometry`)!;

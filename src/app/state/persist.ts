@@ -3,10 +3,10 @@
 // to each diagram. Examples are not stored: they ship with the app.
 import { createStore as idbStore, del, get, set, type UseStore } from 'idb-keyval';
 import type { Skipped } from '../../io/collect';
-import type { DiagramKind, SourceFile } from '../../model/types';
+import type { DiagramKind, DiagramModel, SourceFile } from '../../model/types';
 import type { Edits } from './edits';
 
-export type ProjectSource = 'example' | 'folder' | 'zip' | 'files' | 'paste' | 'github';
+export type ProjectSource = 'example' | 'folder' | 'zip' | 'files' | 'paste' | 'github' | 'json';
 
 export interface RecentProject {
   id: string;
@@ -22,6 +22,8 @@ export interface StoredProject {
   source: ProjectSource;
   files: SourceFile[];
   skipped: Skipped[];
+  /** A diagram reopened from an Esquadro JSON file: its model, without the code. */
+  models?: Partial<Record<DiagramKind, DiagramModel>>;
 }
 
 let stores: { projects: UseStore; meta: UseStore } | null | undefined;

@@ -17,7 +17,9 @@ export function Choose({ project: ref }: { project: ProjectRef }) {
   if (error) return <ProjectMissing />;
   if (loading || !project) return <ScreenLoading />;
 
-  const kinds = DIAGRAM_KINDS.filter((k) => project.langs.includes(langOfKind(k)));
+  const kinds = DIAGRAM_KINDS.filter(
+    (k) => project.langs.includes(langOfKind(k)) && (!project.models || !!project.models[k]),
+  );
   const skipped = project.skipped.length + project.unclaimed.length;
   return (
     <div className="screen choose">

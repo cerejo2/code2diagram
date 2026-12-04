@@ -9,10 +9,10 @@ import { langOfKind } from '../../model/kinds';
 import type { DiagramKind, SourceRef } from '../../model/types';
 import { buildScene, prepareLayout } from '../../render';
 import { noteNodeId, withNotes } from '../../render/notes';
-import { sceneToSvg } from '../../render/svg';
-import { defaultTheme, type ThemeId } from '../../render/themes';
+import { defaultTheme, THEMES, type ThemeId } from '../../render/themes';
 import type { Arrival, Focus } from '../Canvas';
 import { describe } from '../describe';
+import { ExportDialog } from '../editor/ExportDialog';
 import { Inspector } from '../editor/Inspector';
 import { SourceModal } from '../editor/SourceModal';
 import { TableView } from '../editor/TableView';
@@ -138,11 +138,14 @@ function EditorBody({
         : edits.notes,
     [edits.notes, drag],
   );
-  const scene = useMemo(() => {
-    if (!prepared || !base) return undefined;
-    const layout = rerouteLayout(prepared.input, base, positions);
-    return withNotes(buildScene(prepared, layout), notes, prepared.theme);
-  }, [prepared, base, positions, notes]);
+  const layout = useMemo(
+    () => (prepared && base ? rerouteLayout(prepared.input, base, positions) : undefined),
+    [prepared, base, positions],
+  );
+  const scene = useMemo(
+    () => (prepared && layout ? withNotes(buildScene(prepared, layout), notes, prepared.theme) : undefined),
+    [prepared, layout, notes],
+  );
 
   const description = useMemo(() => (model ? describe(model, locale) : []), [model, locale]);
   const title = `${t(`kind.${kind}` as Key)} · ${project.name}`;
@@ -217,17 +220,18 @@ function EditorBody({
     setSelected({ type: 'node', id: noteNodeId(id) });
   };
 
-  const exportSvg = () => {
-    if (!scene) return;
-    const blob = new Blob([sceneToSvg(scene, title)], { type: 'image/svg+xml' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${project.name.replace(/[^\w.-]+/g, '-')}-${kind.replace('.', '-')}.svg`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
+  const [exporting, setExporting] = useState(false);
+  const exportContext = () => ({
+    name: project.name,
+    kind,
+    title,
+    model: model!,
+    original: original!,
+    edits,
+    theme: THEMES[theme],
+    layout: layout!,
+    scene: scene!,
+  });
 
   const shown = hover ?? selected;
   const evidence = useMemo(() => {
@@ -307,7 +311,7 @@ function EditorBody({
             <Chevron dir="right" />
           </button>
         </div>
-        <button type="button" className="btn primary" onClick={exportSvg} disabled={!scene}>
+        <button type="button" className="btn primary" onClick={() => setExporting(true)} disabled={!scene || !model}>
           <Download size={18} />
           <span>{t('editor.export')}</span>
         </button>
@@ -320,7 +324,7 @@ function EditorBody({
           ) : !scene ? (
             <p className="empty">{t('editor.busy')}</p>
           ) : view === 'table' && model ? (
-            <TableView model={model} scene={scene} onSource={setSource} />
+            <TableView model={model} scene={scene} onSource={project.files.length ? setSource : undefined} />
           ) : (
             <Viewport
               scene={scene}
@@ -374,7 +378,8 @@ function EditorBody({
               commit((e) => ({ ...e, theme: th }));
               navigate({ page: 'editor', project: project.ref, kind, theme: th }, true);
             }}
-            onSource={setSource}
+            onSource={project.files.length ? setSource : undefined}
+            fixed={!!project.models}
             onSelect={setSelected}
             onAddNote={addNote}
             onReset={() => {
@@ -384,6 +389,9 @@ function EditorBody({
           />
         )}
       </div>
+      {exporting && scene && model && original && layout && (
+        <ExportDialog context={exportContext} onClose={() => setExporting(false)} />
+      )}
       {source && (
         <SourceModal
           key={`${source.file}:${source.line}`}

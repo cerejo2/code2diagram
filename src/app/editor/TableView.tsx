@@ -17,7 +17,7 @@ export function TableView({
 }: {
   model: DiagramModel;
   scene: Scene;
-  onSource(ref: SourceRef): void;
+  onSource?(ref: SourceRef): void;
 }) {
   const t = useT();
   const shown = new Set(scene.nodes.map((n) => n.id));
@@ -46,10 +46,14 @@ export function TableView({
                     {members.length ? members.map((m, i) => <div key={i}>{member(m)}</div>) : '—'}
                   </td>
                   <td>
-                    {ref ? (
+                    {ref && onSource ? (
                       <button type="button" className="link mono" onClick={() => onSource(ref)}>
                         {ref.file}:{ref.line}
                       </button>
+                    ) : ref ? (
+                      <span className="mono">
+                        {ref.file}:{ref.line}
+                      </span>
                     ) : (
                       '—'
                     )}

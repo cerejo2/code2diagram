@@ -77,7 +77,7 @@ function cellXml(c: Cell): string {
     return `<mxCell ${attrs.join(' ')}><mxGeometry relative="1" as="geometry">${ends}${pts ? `<Array as="points">${pts}</Array>` : ''}</mxGeometry></mxCell>`;
   }
   if (c.rel) {
-    attrs.push('connectable="0"');
+    attrs.push('vertex="1"', 'connectable="0"');
     return `<mxCell ${attrs.join(' ')}><mxGeometry x="${r2(c.rel.x)}" relative="1" as="geometry"><mxPoint x="${r2(c.rel.offset.x)}" y="${r2(c.rel.offset.y)}" as="offset"/></mxGeometry></mxCell>`;
   }
   const g = c.geo!;

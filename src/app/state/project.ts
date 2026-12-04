@@ -10,8 +10,9 @@ import type { ThemeId } from '../../render/themes';
 import { ask } from '../../worker/client';
 import type { Loaded } from '../../worker/protocol';
 import { EXAMPLES, loadExample, type Example } from '../examples';
+import type { DiagramFile } from '../../export/json';
 import { DEFAULT_FILTERS, type Filters } from './edits';
-import { loadProject, saveProject, type ProjectSource } from './persist';
+import { loadProject, saveEdits, saveProject, type ProjectSource, type StoredProject } from './persist';
 
 export type ProjectRef = { type: 'example'; lang: Lang; name: string } | { type: 'local'; id: string };
 
@@ -25,6 +26,8 @@ export interface Project {
   langs: Lang[];
   counts: Partial<Record<Lang, number>>;
   unclaimed: string[];
+  /** Set for a diagram reopened from a JSON file: no code, the model is fixed. */
+  models?: Partial<Record<DiagramKind, DiagramModel>>;
 }
 
 export const projectId = (ref: ProjectRef) => (ref.type === 'example' ? `ex:${ref.lang}/${ref.name}` : ref.id);
@@ -67,7 +70,7 @@ export function openProject(ref: ProjectRef): Promise<Project> {
       if (ref.type === 'example') throw new Error('not-found');
       const stored = await loadProject(ref.id);
       if (!stored) throw new Error('not-found');
-      const project = await toWorker(id, ref, stored.name, stored.source, stored);
+      const project = stored.models ? fromModels(stored) : await toWorker(id, ref, stored.name, stored.source, stored);
       void saveProject(stored); // moves it to the top of the recent list
       return project;
     })();
@@ -93,6 +96,41 @@ export async function createProject(name: string, source: ProjectSource, c: Coll
   return project;
 }
 
+/** A project that only holds models (reopened diagrams): nothing to analyse, so no worker round trip. */
+function fromModels(stored: StoredProject): Project {
+  const models = stored.models ?? {};
+  const langs = LANGS.filter((l) => Object.values(models).some((m) => m?.lang === l));
+  return {
+    id: stored.id,
+    ref: { type: 'local', id: stored.id },
+    name: stored.name,
+    source: stored.source,
+    files: [],
+    skipped: [],
+    langs,
+    counts: {},
+    unclaimed: [],
+    models,
+  };
+}
+
+/** Opens an Esquadro JSON file as a project of its own, with its edits saved for its diagram. */
+export async function createDiagramProject(file: DiagramFile): Promise<Project> {
+  const stored: StoredProject = {
+    id: newId(),
+    name: file.name,
+    source: 'json',
+    files: [],
+    skipped: [],
+    models: { [file.kind]: file.model },
+  };
+  const project = fromModels(stored);
+  open.set(stored.id, Promise.resolve(project));
+  await saveProject(stored);
+  await saveEdits(stored.id, file.kind, file.edits);
+  return project;
+}
+
 /** Analyzer options for the current filters and interface language. */
 export function analyzeOptions(filters: Filters, locale: Locale) {
   return {
@@ -112,6 +150,8 @@ export function analyze(
   filters: Filters = DEFAULT_FILTERS,
   locale: Locale = 'pt',
 ): Promise<DiagramModel> {
+  const fixed = project.models?.[kind];
+  if (fixed) return Promise.resolve(fixed);
   const opts = analyzeOptions(filters, locale);
   const key = `${project.id}|${kind}|${JSON.stringify(opts)}`;
   let m = models.get(key);

@@ -33,7 +33,10 @@ export interface InspectorProps {
   skipped: Skipped[];
   commit(change: (e: Edits) => Edits): void;
   onTheme(t: ThemeId): void;
-  onSource(ref: SourceRef): void;
+  /** Absent when the code is not at hand (a diagram reopened from JSON). */
+  onSource?(ref: SourceRef): void;
+  /** The model cannot be analysed again: hide the filters that would. */
+  fixed?: boolean;
   onSelect(f: Focus): void;
   onAddNote(): void;
   onReset(): void;
@@ -59,9 +62,9 @@ export function Inspector(p: InspectorProps) {
   );
 }
 
-function SourceButton({ at, onSource }: { at?: SourceRef; onSource(r: SourceRef): void }) {
+function SourceButton({ at, onSource }: { at?: SourceRef; onSource?(r: SourceRef): void }) {
   const t = useT();
-  if (!at) return null;
+  if (!at || !onSource) return null;
   return (
     <button type="button" className="btn sm" onClick={() => onSource(at)}>
       <Code size={16} />
@@ -273,10 +276,13 @@ function NotePanel({ note, model, commit, onSelect }: InspectorProps & { note: N
   );
 }
 
-function DiagramPanel({ kind, edits, theme, commit, onTheme, onAddNote, onReset }: InspectorProps) {
+/** Filters the analyzers apply (the others only change what is drawn). */
+const ANALYSIS: ReadonlySet<keyof Filters> = new Set(['accessors', 'dependencies', 'externals']);
+
+function DiagramPanel({ kind, edits, theme, fixed, commit, onTheme, onAddNote, onReset }: InspectorProps) {
   const t = useT();
   const locale = useLocale();
-  const filters = FILTERS[kind] ?? [];
+  const filters = (FILTERS[kind] ?? []).filter((f) => !fixed || !ANALYSIS.has(f));
   return (
     <section className="panel" aria-labelledby="dg-h">
       <h2 id="dg-h" className="panel-h small">
@@ -357,7 +363,7 @@ function DiagnosticsPanel({
 }: {
   model: DiagramModel;
   skipped: Skipped[];
-  onSource(r: SourceRef): void;
+  onSource?(r: SourceRef): void;
 }) {
   const t = useT();
   const n = model.diagnostics.length;
@@ -372,11 +378,16 @@ function DiagnosticsPanel({
           <li key={i} className={`diag ${d.level}`}>
             {d.level === 'info' ? <Info size={16} /> : <Warn size={16} />}
             <span>{d.message}</span>
-            {d.ref && (
-              <button type="button" className="link mono" onClick={() => onSource(d.ref!)}>
-                {d.ref.file}:{d.ref.line}
-              </button>
-            )}
+            {d.ref &&
+              (onSource ? (
+                <button type="button" className="link mono" onClick={() => onSource(d.ref!)}>
+                  {d.ref.file}:{d.ref.line}
+                </button>
+              ) : (
+                <span className="mono">
+                  {d.ref.file}:{d.ref.line}
+                </span>
+              ))}
           </li>
         ))}
       </ul>
