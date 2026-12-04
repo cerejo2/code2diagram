@@ -2,7 +2,7 @@
 // pasted code, a GitHub URL) into source files. Everything stays in the
 // browser. Folders and files nobody wants in a diagram are skipped, with the
 // reason kept for the diagnostics panel.
-import { unzip, type Unzipped } from 'fflate';
+import type { Unzipped } from 'fflate';
 import type { Lang, SourceFile } from '../model/types';
 import { decodeText } from './decode';
 
@@ -141,6 +141,8 @@ export async function fromDataTransfer(items: DataTransferItemList): Promise<Col
 
 export async function fromZip(zip: Blob | Uint8Array): Promise<Collected> {
   const data = zip instanceof Uint8Array ? zip : await bytesOf(zip);
+  // fflate is only needed for zips, so it stays out of the initial bundle.
+  const { unzip } = await import('fflate');
   const entries = await new Promise<Unzipped>((ok, err) =>
     unzip(data, { filter: (f) => !f.name.endsWith('/') && !ignoredPath(f.name) }, (e, out) => (e ? err(e) : ok(out))),
   );

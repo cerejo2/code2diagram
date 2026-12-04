@@ -1,14 +1,17 @@
 // The app shell: header, navigation, language and theme, and the screen for
 // the current hash route.
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { setLocale, useLocale, useT, type Key } from '../i18n';
 import { parseRoute, useHash, type Route } from './router';
-import { About } from './screens/About';
-import { Accuracy } from './screens/Accuracy';
-import { Choose } from './screens/Choose';
-import { Editor } from './screens/Editor';
-import { Input } from './screens/Input';
 import { Landing } from './screens/Landing';
+
+// The landing page ships in the first bundle; the other screens load when
+// first visited, so a visitor who only reads the landing downloads less.
+const About = lazy(() => import('./screens/About').then((m) => ({ default: m.About })));
+const Accuracy = lazy(() => import('./screens/Accuracy').then((m) => ({ default: m.Accuracy })));
+const Choose = lazy(() => import('./screens/Choose').then((m) => ({ default: m.Choose })));
+const Editor = lazy(() => import('./screens/Editor').then((m) => ({ default: m.Editor })));
+const Input = lazy(() => import('./screens/Input').then((m) => ({ default: m.Input })));
 import { Mark, Moon, Sun } from './ui/icons';
 
 const NAV: { href: string; key: Key; pages: Route['page'][] }[] = [
@@ -61,7 +64,9 @@ export function App() {
         </div>
       </header>
       <main id="main" tabIndex={-1}>
-        <Screen route={route} />
+        <Suspense fallback={null}>
+          <Screen route={route} />
+        </Suspense>
       </main>
     </div>
   );
