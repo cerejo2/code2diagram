@@ -108,6 +108,9 @@ function argCount(op: string, n: number, l: Locale): string | undefined {
   return undefined;
 }
 
+/** `$((a + b))` reads as the sum itself: `a + b`. */
+const unwrapArith = (s: string) => s.replace(/^\$\(\((.*)\)\)$/s, (_, e: string) => e.trim());
+
 /**
  * How an operand reads in a question: `"$dir"` → `dir`, `${#list[@]}` → `nº de list`,
  * `$SRC/notes` → `SRC/notes`. Literal strings keep their quotes.
@@ -125,8 +128,7 @@ export function operand(n: Node, l: Locale): string {
     return l === 'pt' ? `tamanho de ${count[1]}` : `length of ${count[1]}`;
   }
   if (/^\$\{?\d\}?$/.test(text)) return text.replace(/[{}]/g, '');
-  return text
-    .replace(/^"(.*)"$/s, '$1')
+  return unwrapArith(text.replace(/^"(.*)"$/s, '$1'))
     .replace(/\$\{(\w+)\}/g, '$1')
     .replace(/\$\{([^}]+)\}/g, '$1')
     .replace(/\$(\w+)/g, '$1');
@@ -194,7 +196,7 @@ function testExpr(e: Node, neg: boolean, l: Locale): string | undefined {
 /** `test -f x` and `[ -f x ]` written as a plain command: read the arguments as an expression. */
 function testArgs(args: string[], neg: boolean, l: Locale): string | undefined {
   if (args[0] === '!') return testArgs(args.slice(1), !neg, l);
-  const plain = (s: string) => s.replace(/^"(.*)"$/s, '$1').replace(/\$\{?(\w+)\}?/g, '$1');
+  const plain = (s: string) => unwrapArith(s.replace(/^"(.*)"$/s, '$1')).replace(/\$\{?(\w+)\}?/g, '$1');
   if (args.length === 2) {
     const phrase = UNARY[l][args[0]!];
     return phrase?.[neg ? 1 : 0].replace('%', plain(args[1]!));

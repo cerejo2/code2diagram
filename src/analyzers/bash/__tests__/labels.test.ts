@@ -34,6 +34,8 @@ describe('decision labels', () => {
     ['command -v jq >/dev/null 2>&1', 'jq existe?', 'jq exists?'],
     ['test -f "$cfg"', 'cfg é ficheiro?', 'cfg is a file?'],
     ['(( n > 0 ))', 'n > 0?', 'n > 0?'],
+    ['[ $((done + skipped)) -gt 0 ]', 'done + skipped maior que 0?', 'done + skipped greater than 0?'],
+    ['[[ $(( a * 2 )) -lt $max ]]', 'a * 2 menor que max?', 'a * 2 less than max?'],
     ['[[ $x ]]', 'x não vazio?', 'x not empty?'],
   ])('%s → %s / %s', async (cond, pt, en) => {
     expect(await question(cond)).toBe(pt);
