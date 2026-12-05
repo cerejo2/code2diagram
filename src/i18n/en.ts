@@ -51,6 +51,7 @@ export const en: Dict = {
   'example.java.library': 'Two packages and a hierarchy',
   'example.java.board-game': 'Pieces, a board and many dependencies',
   'example.java.workshop': 'Inner class, enum and aggregation',
+  'example.java.patterns-payments': 'Design patterns: Decorator, Adapter and Factory',
   'example.c.hash-table': 'Opaque ADT with function pointers',
   'example.c.linked-list': 'Linked list with its header',
   'example.c.ring-buffer': 'Ring buffer with its header',
@@ -127,6 +128,7 @@ export const en: Dict = {
   'editor.filter.externals': 'External functions and commands',
   'editor.filter.constructors': 'Constructors',
   'editor.filter.privates': 'Private members',
+  'editor.filter.patterns': 'Design patterns ({n})',
   'editor.addNote': 'Note',
   'editor.export': 'Export',
   'editor.zoomIn': 'Zoom in',
@@ -189,6 +191,21 @@ export const en: Dict = {
   'panel.showAll': 'Show hidden ({n})',
   'panel.source': 'Show in code',
   'panel.evidence': 'Why',
+  'panel.pattern': 'Design pattern',
+  'panel.roles': 'Roles',
+  'pattern.decorator':
+    'Wraps an object in another of the same type, which adds behaviour and passes the rest on to the wrapped object.',
+  'pattern.composite':
+    'Treats a group of objects as one: the composite holds children of the same type and forwards calls to them.',
+  'pattern.adapter': 'Makes an existing class serve an interface it does not implement, by translating the calls.',
+  'pattern.bridge': 'Splits an abstraction from its implementation, so the two hierarchies can vary on their own.',
+  'pattern.observer': 'A subject keeps a list of observers and notifies them when its state changes.',
+  'pattern.strategy': 'The context receives an algorithm from outside, through an interface, and can swap it.',
+  'pattern.factory': 'A method decides which concrete class to create and returns the object as the abstract type.',
+  'pattern.builder':
+    'Builds an object step by step and hands it over at the end, keeping the construction apart from the result.',
+  'pattern.singleton': 'The class has a single instance, reached through a static method.',
+  'pattern.prototype': 'Creates new objects by copying one that already exists instead of building them from scratch.',
   'panel.links': 'Links',
   'panel.edgeKind': 'Kind',
   'panel.from': 'Source',
@@ -239,6 +256,19 @@ export const en: Dict = {
   'accuracy.counts': 'Counts',
   'accuracy.strictNote':
     'Strict: the kind and direction of a link must match. Relaxed: association, aggregation and composition count as one family.',
+  'accuracy.patterns': 'Design patterns (Java)',
+  'accuracy.patternsLead':
+    'A pattern counts as right when the class in its main role is the expected one. The editor only shows patterns with 90% precision or more; the others are detected but stay hidden.',
+  'accuracy.pattern': 'Pattern',
+  'accuracy.instances': 'Expected instances',
+  'accuracy.instancesOf': '{pub} public, {priv} private',
+  'accuracy.shown': 'In the editor',
+  'accuracy.yes': 'Yes',
+  'accuracy.no': 'No',
+  'accuracy.allPatterns': 'All',
+  'accuracy.patternRoles': 'Roles right (F1): {v}',
+  'accuracy.patternsBlind':
+    'These numbers include examples the rules have already seen. To know what to expect on new code, I wrote three rounds of examples after the rules and scored each once, before changing anything: precision was 69%, 78% and 70%, and recall 92%, 78% and 88%. I tuned the rules after the first two rounds; the third was left as it was.',
   'accuracy.generated': 'Measured on {date}.',
   'accuracy.error': 'Could not read the numbers.',
 
@@ -260,6 +290,7 @@ export const en: Dict = {
   'desc.hierarchy': '{parent} has {n} subtypes: {children}.',
   'desc.mostLinked': 'The most connected element is {name} ({n}).',
   'desc.isolated': 'Without links: {names}.',
+  'desc.patterns': 'Design patterns: {list}.',
   'desc.copy': 'Copy description',
   'desc.copied': 'Copied',
 

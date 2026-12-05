@@ -54,6 +54,7 @@ const words = {
       io: 'Entrada/saída',
       subroutine: 'Subrotina',
       connector: 'Conector',
+      collaboration: 'Padrão de desenho',
     } as Record<string, string>,
     attrs: (n: number) => `${n} ${n === 1 ? 'atributo' : 'atributos'}`,
     ops: (n: number) => `${n} ${n === 1 ? 'operação' : 'operações'}`,
@@ -90,6 +91,7 @@ const words = {
       io: 'Input/output',
       subroutine: 'Subroutine',
       connector: 'Connector',
+      collaboration: 'Design pattern',
     } as Record<string, string>,
     attrs: (n: number) => `${n} attribute${n === 1 ? '' : 's'}`,
     ops: (n: number) => `${n} operation${n === 1 ? '' : 's'}`,
@@ -782,7 +784,44 @@ export function chenAttributes(n: DiagramNode, theme: Theme, rects: readonly Rec
 
 // ---------------------------------------------------------------------------
 
+/**
+ * UML collaboration (a design pattern): a dashed ellipse with the pattern's name, filled with the
+ * paper colour so it stays readable where it sits near lines. Shape and dash tell it apart from a
+ * class, not colour, so it reads the same in every theme.
+ */
+function collaborationShape(n: DiagramNode, theme: Theme, locale: Locale): NodeShape {
+  const f = font(theme, theme.size.name, 500);
+  const tw = textWidth(n.name, f);
+  const height = Math.max(44, Math.round(theme.size.name * 3));
+  const width = Math.ceil(Math.max(112, tw * 1.45 + 32));
+  return {
+    size: { width, height },
+    aria: `${words[locale].kinds.collaboration}: ${n.name}`,
+    draw(r) {
+      const cx = r.x + r.width / 2;
+      const cy = r.y + r.height / 2;
+      return {
+        body: [
+          {
+            t: 'ellipse',
+            cx,
+            cy,
+            rx: r.width / 2,
+            ry: r.height / 2,
+            fill: theme.background,
+            stroke: theme.stroke,
+            sw: theme.strokeWidth,
+            dash: '7 5',
+          },
+        ],
+        text: [txt(theme, cx, cy + theme.size.name * 0.35, n.name, theme.size.name, { anchor: 'middle', weight: 500 })],
+      };
+    },
+  };
+}
+
 export function nodeShape(n: DiagramNode, kind: DiagramKind, theme: Theme, locale: Locale): NodeShape {
+  if (n.kind === 'collaboration') return collaborationShape(n, theme, locale);
   switch (kind) {
     case 'java.class':
     case 'c.struct':

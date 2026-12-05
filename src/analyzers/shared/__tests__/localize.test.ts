@@ -12,6 +12,7 @@ for (const f of await loadFixtures({ includePrivate: false })) {
     const m = await a.analyze(f.files, kind);
     for (const n of m.nodes) for (const e of n.evidence ?? []) if (e.note) texts.set(e.note, e.rule);
     for (const e of m.edges) for (const ev of e.evidence) if (ev.note) texts.set(ev.note, ev.rule);
+    for (const p of m.patterns ?? []) for (const ev of p.evidence) if (ev.note) texts.set(ev.note, ev.rule);
     for (const d of m.diagnostics) texts.set(d.message, undefined);
   }
 }

@@ -40,6 +40,7 @@ export function primAttrs(
           fill: p.fill,
           stroke: p.stroke,
           'stroke-width': p.sw,
+          'stroke-dasharray': p.dash,
         },
       };
     case 'poly':

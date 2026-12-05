@@ -3,6 +3,7 @@
 import type { DiagramEdge, DiagramKind, DiagramModel } from '../model/types';
 import { placeWithElk, type ElkInputEdge, type ElkPlacementOptions } from './elk';
 import { layoutChen } from './chen';
+import { placeCollaborations } from './collaborations';
 import { layoutFlowchart } from './flowchart';
 import { finish, GRID, PAD, treeOf } from './finish';
 import {
@@ -95,13 +96,15 @@ function policyFor(kind: DiagramKind): (e: DiagramEdge) => EdgePolicy {
 
 async function graphLayout(input: LayoutInput, s: Strategy): Promise<Layout> {
   const { model } = input;
-  const ids = model.nodes.map((n) => n.id);
+  // Collaborations (design patterns) are placed after the classes: they never move one.
+  const ids = model.nodes.filter((n) => n.kind !== 'collaboration').map((n) => n.id);
   const sizes = new Map<string, Size>(ids.map((id) => [id, input.sizeOf(id)]));
   // In UML a class that is a C and also holds a C (a decorator, a composite) has a line up to its own
   // ancestor; ELK would read it as "the child goes on top" and break the cycle by flipping the
   // generalization. Such lines are laid out ancestor first, so the hierarchy always wins.
   const ancestorOf = hierarchyAncestors(model);
   const layerEdges = model.edges
+    .filter((e) => e.kind !== 'binding')
     .map((e) => {
       const l = layeringEdge(e, model.kind);
       if (!l || HIER.has(e.kind) || !UML_KINDS.has(model.kind)) return l;
@@ -134,6 +137,10 @@ async function graphLayout(input: LayoutInput, s: Strategy): Promise<Layout> {
   }
   const all = parts.length > 1 ? packComponents(parts, gap + 16) : (parts[0] ?? new Map<string, Rect>());
   snapAndNormalize(all, input.grid ?? GRID, PAD);
+  if (model.nodes.some((n) => n.kind === 'collaboration')) {
+    placeCollaborations(all, model, new Map(model.nodes.map((n) => [n.id, input.sizeOf(n.id)])), input.grid ?? GRID);
+    snapAndNormalize(all, input.grid ?? GRID, PAD);
+  }
   return finish(input, s.name, all, { trunks: UML_KINDS.has(model.kind), policy: policyFor(model.kind) });
 }
 

@@ -68,6 +68,7 @@ const CODE = [
   /^[^;]+ → [^;,]+(, [^;]+ → [^;,]+)*$/, // column mappings: a → t.b, c → t.d
   /^\S+ = null$/,
   /^Optional$/,
+  /^new [\p{L}\w$.<>, ]+\(.*\)$/u, // an object created in a factory
   /^[\p{L}\w$]+(\.[\p{L}\w$]+)*: [^;]+$/u, // `name: Type` (C field, Java field)
 ];
 
@@ -302,11 +303,23 @@ const RULES: Rule[] = [
   [/^FK outside the PK, UNIQUE$/, 'FK fora da PK, UNIQUE'],
   [/^FK outside the PK$/, 'FK fora da PK'],
   [/^the PK is an FK plus own columns \(partial key\)$/, 'a PK é uma FK mais colunas próprias (chave parcial)'],
+
+  // Evidence notes: design patterns
+  [/^(\S+) is a (\S+) and extends (\S+)$/, '$1 é um $2 e estende $3'],
+  [/^(\S+) is a (\S+)$/, '$1 é um $2'],
+  [/^(\S+) adds to (\S+)$/, '$1 acrescenta a $2'],
+  [/^(\S+) returns (\S+)$/, '$1 devolve $2'],
+  [/^creates (.+)$/, 'cria $1'],
+  [/^(\d+) methods return this$/, '$1 métodos devolvem this'],
+  [/^(.+) copy themselves$/, '$1 copiam-se a si próprios'],
+  [/^(\S+) is abstract and its subclasses use (\S+)$/, '$1 é abstrata e as suas subclasses usam $2'],
+  [/^every constructor is private$/, 'todos os construtores são privados'],
+  [/^(\S+) calls an inherited (\S+) method$/, '$1 chama um método herdado de $2'],
 ];
 
 /** Notes whose whole text is code (Bash flowchart steps, Java assignments). */
 const CODE_RULES =
-  /^(bash\.flow\.(if|elif|for|while|until|case|list|start|select|function)|java\.field\.(creates|from-parameter))$/;
+  /^(bash\.flow\.(if|elif|for|while|until|case|list|start|select|function)|java\.field\.(creates|from-parameter)|pattern\.(decorator\.(wraps|delegates)|adapter\.(adaptee|translates)|composite\.(children|forwards)|strategy\.(given|calls)|observer\.(list|notify)|builder\.director|prototype\.(copy|registry)|singleton\.(instance|access)|factory\.method))$/;
 
 /** One text in Portuguese, or undefined when no rule knows it. */
 export function toPortuguese(text: string, rule?: string): string | undefined {
@@ -332,6 +345,7 @@ export function localizeModel(model: DiagramModel): DiagramModel {
     ...model,
     nodes: model.nodes.map((n) => (n.evidence ? { ...n, evidence: n.evidence.map(ev) } : n)),
     edges: model.edges.map((e) => ({ ...e, evidence: e.evidence.map(ev) })),
+    ...(model.patterns && { patterns: model.patterns.map((p) => ({ ...p, evidence: p.evidence.map(ev) })) }),
     diagnostics: model.diagnostics.map((d) => ({ ...d, message: toPortuguese(d.message) ?? d.message })),
   };
 }

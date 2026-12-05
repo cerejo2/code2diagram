@@ -110,8 +110,8 @@ function EditorBody({
   const analysed = useAsync(`${project.id}|${kind}|${optsKey}`, () => analyze(project, kind, edits.filters, locale));
   const original = analysed.loading ? undefined : analysed.value;
   const limited = useMemo(
-    () => (original ? limitModel(applyEdits(original, edits), edits.focus) : undefined),
-    [original, edits],
+    () => (original ? limitModel(applyEdits(original, edits, locale), edits.focus) : undefined),
+    [original, edits, locale],
   );
   const model = limited?.model;
 
@@ -122,7 +122,7 @@ function EditorBody({
   const structure = model
     ? plain
       ? `${project.id}|${kind}|base`
-      : `${project.id}|${kind}|${optsKey}|${[...edits.hidden].sort().join(',')}|${f.constructors}${f.privates}|${limited?.focus ?? ''}`
+      : `${project.id}|${kind}|${optsKey}|${[...edits.hidden].sort().join(',')}|${f.constructors}${f.privates}${f.patterns}|${limited?.focus ?? ''}`
     : null;
   const lay = useAsync(structure && `${structure}|${theme}|${locale}`, () =>
     layoutsFor(structure!, model!, theme, locale),

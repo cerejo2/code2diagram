@@ -4,7 +4,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale, useT, type Key } from '../../i18n';
 import type { Skipped } from '../../io/collect';
-import type { DiagramEdge, DiagramKind, DiagramModel, DiagramNode, SourceRef } from '../../model/types';
+import { PATTERNS, ROLE_LABELS, shownPatterns } from '../../model/patterns';
+import type {
+  DiagramEdge,
+  DiagramKind,
+  DiagramModel,
+  DiagramNode,
+  PatternInstance,
+  SourceRef,
+} from '../../model/types';
 import { relationSentence } from '../../render/notations/edges';
 import { noteNodeId } from '../../render/notes';
 import { THEMES, type ThemeId } from '../../render/themes';
@@ -16,7 +24,7 @@ const THEME_IDS: ThemeId[] = ['vp', 'ssms', 'drawio-dark', 'caderno'];
 const UML = new Set<DiagramKind>(['java.class', 'c.struct']);
 
 const FILTERS: Partial<Record<DiagramKind, (keyof Filters)[]>> = {
-  'java.class': ['accessors', 'dependencies', 'constructors', 'privates'],
+  'java.class': ['accessors', 'dependencies', 'constructors', 'privates', 'patterns'],
   'c.callgraph': ['externals'],
   'bash.callgraph': ['externals'],
   'bash.dependency': ['externals'],
@@ -47,15 +55,22 @@ export function Inspector(p: InspectorProps) {
   const t = useT();
   const sel = p.selected;
   const note = sel?.type === 'node' ? p.edits.notes.find((n) => noteNodeId(n.id) === sel.id) : undefined;
-  const node = sel?.type === 'node' && !note ? p.model.nodes.find((n) => n.id === sel.id) : undefined;
-  const edge = sel?.type === 'edge' ? p.model.edges.find((e) => e.id === sel.id) : undefined;
+  const picked = sel?.type === 'node' && !note ? p.model.nodes.find((n) => n.id === sel.id) : undefined;
+  const line = sel?.type === 'edge' ? p.model.edges.find((e) => e.id === sel.id) : undefined;
+  // A collaboration, or one of its role lines, shows the pattern it stands for.
+  const patternId =
+    picked?.kind === 'collaboration' ? picked.id : line?.kind === 'binding' ? line.from.node : undefined;
+  const pattern = patternId ? p.original.patterns?.find((x) => x.id === patternId) : undefined;
+  const node = pattern ? undefined : picked;
+  const edge = pattern ? undefined : line;
 
   return (
     <aside className="inspector" aria-label={t('panel.diagram')}>
       {note && <NotePanel key={note.id} note={note} {...p} />}
+      {pattern && <PatternPanel key={pattern.id} pattern={pattern} {...p} />}
       {node && <NodePanel key={node.id} node={node} {...p} />}
       {edge && <EdgePanel key={edge.id} edge={edge} {...p} />}
-      {!note && !node && !edge && <p className="hint">{t('panel.select')}</p>}
+      {!note && !node && !edge && !pattern && <p className="hint">{t('panel.select')}</p>}
       <DiagramPanel {...p} />
       <DescriptionPanel lines={p.description} />
       <DiagnosticsPanel model={p.model} skipped={p.skipped} onSource={p.onSource} />
@@ -141,6 +156,74 @@ function NodePanel({
           </ul>
         </div>
       )}
+    </section>
+  );
+}
+
+function PatternPanel({ pattern, model, commit, onSource, onSelect }: InspectorProps & { pattern: PatternInstance }) {
+  const t = useT();
+  const locale = useLocale();
+  const spec = PATTERNS[pattern.pattern];
+  const name = (id: string) => {
+    const n = model.nodes.find((x) => x.id === id);
+    return n ? (n.label ?? n.name) : undefined;
+  };
+  // Roles in the pattern's own order, each with the classes that play it.
+  const roles = spec.roles
+    .map((role) => ({ role, nodes: pattern.roles.filter((r) => r.role === role).map((r) => r.node) }))
+    .filter((r) => r.nodes.length);
+  return (
+    <section className="panel" aria-labelledby="sel-h">
+      <p className="eyebrow">{t('panel.pattern')}</p>
+      <h2 id="sel-h" className="panel-h">
+        {spec.title}
+      </h2>
+      <p className="about">{t(`pattern.${pattern.pattern}` as Key)}</p>
+      <h3 className="sub-h">{t('panel.roles')}</h3>
+      <dl className="roles">
+        {roles.map(({ role, nodes }) => (
+          <div key={role}>
+            <dt>{ROLE_LABELS[locale][role] ?? role}</dt>
+            {nodes.map((id) => (
+              <dd key={id}>
+                {name(id) !== undefined ? (
+                  <button type="button" className="link-pick" onClick={() => onSelect({ type: 'node', id })}>
+                    {name(id)}
+                  </button>
+                ) : (
+                  <span className="muted">{id.replace(/^.*\./, '')}</span>
+                )}
+              </dd>
+            ))}
+          </div>
+        ))}
+      </dl>
+      {pattern.evidence.length > 0 && (
+        <div className="evidence-list">
+          <h3>{t('panel.evidence')}</h3>
+          <ul>
+            {pattern.evidence.map((ev, i) => (
+              <li key={i}>
+                <span>{ev.note ?? ev.rule}</span>
+                <SourceButton at={ev.ref} onSource={onSource} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="row wrap">
+        <button
+          type="button"
+          className="btn sm"
+          onClick={() => {
+            commit((e) => ({ ...e, hidden: [...e.hidden, pattern.id] }));
+            onSelect(null);
+          }}
+        >
+          <EyeOff size={16} />
+          {t('panel.hide')}
+        </button>
+      </div>
     </section>
   );
 }
@@ -311,10 +394,11 @@ function NotePanel({ note, model, commit, onSelect }: InspectorProps & { note: N
 /** Filters the analyzers apply (the others only change what is drawn). */
 const ANALYSIS: ReadonlySet<keyof Filters> = new Set(['accessors', 'dependencies', 'externals']);
 
-function DiagramPanel({ kind, edits, theme, fixed, commit, onTheme, onAddNote, onReset }: InspectorProps) {
+function DiagramPanel({ kind, original, edits, theme, fixed, commit, onTheme, onAddNote, onReset }: InspectorProps) {
   const t = useT();
   const locale = useLocale();
   const filters = (FILTERS[kind] ?? []).filter((f) => !fixed || !ANALYSIS.has(f));
+  const patterns = shownPatterns(original).length;
   return (
     <section className="panel" aria-labelledby="dg-h">
       <h2 id="dg-h" className="panel-h small">
@@ -338,9 +422,10 @@ function DiagramPanel({ kind, edits, theme, fixed, commit, onTheme, onAddNote, o
               <input
                 type="checkbox"
                 checked={edits.filters[f]}
+                disabled={f === 'patterns' && !patterns && !edits.filters[f]}
                 onChange={(e) => commit((x) => ({ ...x, filters: { ...x.filters, [f]: e.target.checked } }))}
               />
-              {t(`editor.filter.${f}` as Key)}
+              {t(`editor.filter.${f}` as Key, { n: patterns })}
             </label>
           ))}
         </fieldset>

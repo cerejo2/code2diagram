@@ -16,16 +16,34 @@ function list(names: string[], locale: Locale, max = 6): string {
 
 export function describe(model: DiagramModel, locale: Locale): string[] {
   const t = (k: Parameters<typeof translate>[1], v?: Record<string, string | number>) => translate(locale, k, v);
-  const byId = new Map(model.nodes.map((n) => [n.id, n]));
+  // Design patterns are told apart at the end: they are not elements of the code.
+  const collabs = model.nodes.filter((n) => n.kind === 'collaboration');
+  const nodes = model.nodes.filter((n) => n.kind !== 'collaboration');
+  const byId = new Map(nodes.map((n) => [n.id, n]));
   const edges = model.edges.filter((e) => byId.has(e.from.node) && byId.has(e.to.node));
   const out = [
     t('desc.summary', {
       kind: t(`kind.${model.kind}` as Parameters<typeof translate>[1]),
-      nodes: model.nodes.length,
+      nodes: nodes.length,
       edges: edges.length,
     }),
   ];
-  if (!model.nodes.length) return out;
+  if (collabs.length) {
+    const playing = (c: DiagramNode) =>
+      model.edges
+        .filter((e) => e.kind === 'binding' && e.from.node === c.id && byId.has(e.to.node))
+        .map((e) => nameOf(byId.get(e.to.node)!));
+    out.push(
+      t('desc.patterns', {
+        list: list(
+          collabs.map((c) => `${c.name} (${playing(c).join(', ')})`),
+          locale,
+          10,
+        ),
+      }),
+    );
+  }
+  if (!nodes.length) return out;
   if (!edges.length) {
     out.push(t('desc.none'));
     return out;
@@ -61,7 +79,7 @@ export function describe(model: DiagramModel, locale: Locale): string[] {
   const [top, max] = [...degree].sort((a, b) => b[1] - a[1])[0] ?? [];
   if (top && max && max >= 3) out.push(t('desc.mostLinked', { name: nameOf(byId.get(top)!), n: max }));
 
-  const isolated = model.nodes.filter((n) => !degree.has(n.id)).map(nameOf);
+  const isolated = nodes.filter((n) => !degree.has(n.id)).map(nameOf);
   if (isolated.length) out.push(t('desc.isolated', { names: list(isolated, locale) }));
   return out;
 }

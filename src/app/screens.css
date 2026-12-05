@@ -1214,6 +1214,38 @@ select:focus-visible {
   margin-top: var(--space-md);
 }
 
+/* A design pattern: what it is for, then each role with the classes that play it. */
+.panel .about {
+  margin: 0 0 var(--space-md);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-muted-foreground);
+}
+
+.roles {
+  margin: 0 0 var(--space-md);
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.roles > div {
+  display: grid;
+  grid-template-columns: minmax(0, 9.5em) 1fr;
+  gap: 0 8px;
+  align-items: baseline;
+}
+
+.roles dt {
+  grid-column: 1;
+  color: var(--color-muted-foreground);
+}
+
+.roles dd {
+  grid-column: 2;
+  margin: 0;
+}
+
 .link-pick {
   min-height: 24px;
   padding: 2px 0;
@@ -1366,6 +1398,26 @@ dialog.source .hl {
   font-family: var(--font-mono);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+
+/* Design patterns: below the languages, full width; patterns the editor hides are muted. */
+.patterns-bench {
+  margin-top: var(--space-lg);
+}
+
+.patterns-bench .note {
+  margin: 0 0 var(--space-sm);
+}
+
+.patterns-bench tr.off th,
+.patterns-bench tr.off td {
+  color: var(--color-muted-foreground);
+}
+
+.patterns-bench tfoot th,
+.patterns-bench tfoot td {
+  border-bottom: 0;
+  font-weight: 600;
 }
 
 .f1 {

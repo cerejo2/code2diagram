@@ -18,7 +18,17 @@ export type Prim =
       sw: number;
       dash?: string;
     }
-  | { t: 'ellipse'; cx: number; cy: number; rx: number; ry: number; fill: string; stroke: string; sw: number }
+  | {
+      t: 'ellipse';
+      cx: number;
+      cy: number;
+      rx: number;
+      ry: number;
+      fill: string;
+      stroke: string;
+      sw: number;
+      dash?: string;
+    }
   | {
       t: 'poly';
       pts: Point[];

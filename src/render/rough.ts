@@ -35,7 +35,7 @@ export function roughen(prims: readonly Prim[], seed: number, opts: { roughness:
       preserveVertices: true,
       disableMultiStrokeFill: true,
     };
-    if ((p.t === 'rect' || p.t === 'poly') && p.dash) o.strokeLineDash = p.dash.split(/\s+/).map(Number);
+    if (p.dash) o.strokeLineDash = p.dash.split(/\s+/).map(Number);
     const d =
       p.t === 'rect'
         ? gen.rectangle(p.x, p.y, p.w, p.h, o)
@@ -57,7 +57,7 @@ export function roughen(prims: readonly Prim[], seed: number, opts: { roughness:
         fill: info.fill ?? 'none',
         stroke: info.stroke,
         sw: info.strokeWidth,
-        dash: (p.t === 'rect' || p.t === 'poly') && p.dash ? p.dash : undefined,
+        dash: p.dash && info.stroke !== 'none' ? p.dash : undefined,
       });
     }
   });

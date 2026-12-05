@@ -2,6 +2,7 @@
 // apart from the model, so the code can be analysed again (a filter changes,
 // the project is reopened) and the hand-made changes are applied on top.
 import type { Point } from '../../layout/types';
+import { withPatterns } from '../../model/patterns';
 import type { DiagramModel, EdgeKind } from '../../model/types';
 import type { ThemeId } from '../../render/themes';
 
@@ -14,6 +15,8 @@ export interface Filters {
   externals: boolean;
   constructors: boolean;
   privates: boolean;
+  /** Java class diagrams: the design patterns found, as UML collaborations (off by default). */
+  patterns: boolean;
 }
 
 export const DEFAULT_FILTERS: Filters = {
@@ -22,6 +25,7 @@ export const DEFAULT_FILTERS: Filters = {
   externals: false,
   constructors: true,
   privates: true,
+  patterns: false,
 };
 
 export interface EdgeEdit {
@@ -68,9 +72,10 @@ export const emptyEdits = (): Edits => ({
 export const EDITABLE_KINDS: readonly EdgeKind[] = ['association', 'aggregation', 'composition', 'dependency'];
 
 /** The model as the user wants it drawn: renamed, without hidden nodes, edges retyped, members filtered. */
-export function applyEdits(model: DiagramModel, edits: Edits): DiagramModel {
+export function applyEdits(source: DiagramModel, edits: Edits, locale: 'pt' | 'en' = 'pt'): DiagramModel {
   const hidden = new Set(edits.hidden);
   const f = edits.filters;
+  const model = f.patterns ? withPatterns(source, locale) : source;
   const keepMember = (m: { visibility?: string; flags?: string[] }) =>
     (f.constructors || !m.flags?.includes('ctor')) && (f.privates || m.visibility !== '-');
   const nodes = model.nodes

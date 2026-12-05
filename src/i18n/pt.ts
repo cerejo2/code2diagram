@@ -50,6 +50,7 @@ export const pt = {
   'example.java.library': 'Dois pacotes e uma hierarquia',
   'example.java.board-game': 'Peças, tabuleiro e muitas dependências',
   'example.java.workshop': 'Classe interna, enum e agregação',
+  'example.java.patterns-payments': 'Padrões de desenho: Decorator, Adapter e Factory',
   'example.c.hash-table': 'TAD opaco com ponteiros para funções',
   'example.c.linked-list': 'Lista ligada com o seu .h',
   'example.c.ring-buffer': 'Buffer circular com o seu .h',
@@ -127,6 +128,7 @@ export const pt = {
   'editor.filter.externals': 'Funções e comandos externos',
   'editor.filter.constructors': 'Construtores',
   'editor.filter.privates': 'Membros privados',
+  'editor.filter.patterns': 'Padrões de desenho ({n})',
   'editor.addNote': 'Nota',
   'editor.export': 'Exportar',
   'editor.zoomIn': 'Aproximar',
@@ -189,6 +191,21 @@ export const pt = {
   'panel.showAll': 'Mostrar escondidos ({n})',
   'panel.source': 'Ver no código',
   'panel.evidence': 'Porquê',
+  'panel.pattern': 'Padrão de desenho',
+  'panel.roles': 'Papéis',
+  'pattern.decorator':
+    'Envolve um objeto noutro do mesmo tipo, que acrescenta comportamento e passa o resto ao objeto envolvido.',
+  'pattern.composite':
+    'Trata um grupo de objetos como um só: o composto guarda filhos do mesmo tipo e reencaminha-lhes as chamadas.',
+  'pattern.adapter': 'Põe uma classe existente a servir uma interface que ela não implementa, traduzindo as chamadas.',
+  'pattern.bridge':
+    'Separa uma abstração da sua implementação, para que as duas hierarquias possam variar cada uma por si.',
+  'pattern.observer': 'Um sujeito guarda uma lista de observadores e avisa-os quando o seu estado muda.',
+  'pattern.strategy': 'O contexto recebe um algoritmo de fora, através de uma interface, e pode trocá-lo.',
+  'pattern.factory': 'Um método decide que classe concreta criar e devolve o objeto pelo tipo abstrato.',
+  'pattern.builder': 'Constrói um objeto passo a passo e entrega-o no fim, separando a construção do resultado.',
+  'pattern.singleton': 'A classe tem uma única instância, a que se chega por um método estático.',
+  'pattern.prototype': 'Cria objetos novos copiando um que já existe, em vez de os construir de raiz.',
   'panel.links': 'Ligações',
   'panel.edgeKind': 'Tipo',
   'panel.from': 'Origem',
@@ -239,6 +256,19 @@ export const pt = {
   'accuracy.counts': 'Contagens',
   'accuracy.strictNote':
     'Estrito: o tipo da ligação e a direção têm de bater certo. Relaxado: associação, agregação e composição contam como a mesma família.',
+  'accuracy.patterns': 'Padrões de desenho (Java)',
+  'accuracy.patternsLead':
+    'Um padrão conta como certo quando a classe do papel principal é a esperada. O editor só mostra os padrões com precisão de 90% ou mais; os outros são detetados mas ficam escondidos.',
+  'accuracy.pattern': 'Padrão',
+  'accuracy.instances': 'Casos esperados',
+  'accuracy.instancesOf': '{pub} públicos, {priv} privados',
+  'accuracy.shown': 'No editor',
+  'accuracy.yes': 'Sim',
+  'accuracy.no': 'Não',
+  'accuracy.allPatterns': 'Todos',
+  'accuracy.patternRoles': 'Papéis certos (F1): {v}',
+  'accuracy.patternsBlind':
+    'Estes números incluem exemplos que as regras já viram. Para saber o que esperar em código novo, escrevi três rondas de exemplos depois das regras e medi-as uma só vez, antes de mexer em nada: a precisão foi 69%, 78% e 70%, e a cobertura 92%, 78% e 88%. Afinei as regras depois das duas primeiras rondas; a terceira ficou como estava.',
   'accuracy.generated': 'Medido a {date}.',
   'accuracy.error': 'Não consegui ler os números.',
 
@@ -260,6 +290,7 @@ export const pt = {
   'desc.hierarchy': '{parent} tem {n} subtipos: {children}.',
   'desc.mostLinked': 'O elemento com mais ligações é {name} ({n}).',
   'desc.isolated': 'Sem ligações: {names}.',
+  'desc.patterns': 'Padrões de desenho: {list}.',
   'desc.copy': 'Copiar descrição',
   'desc.copied': 'Copiado',
 

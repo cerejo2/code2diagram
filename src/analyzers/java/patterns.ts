@@ -326,7 +326,7 @@ function adapter(c: Ctx, out: Found) {
             [
               evidence('pattern.is-a', a.ref, `${a.name} is a ${target.name} and extends ${sup.name}`),
               evidence(
-                'pattern.adapter.translates',
+                'pattern.adapter.inherits',
                 callsSuper[0]!.ref,
                 `${callsSuper[0]!.name} calls an inherited ${sup.name} method`,
               ),

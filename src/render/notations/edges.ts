@@ -113,6 +113,9 @@ export function drawEdge(e: DiagramEdge, route: EdgeRoute, kind: DiagramKind, th
           ...(e.from.navigable ? [openArrow(start, dStart, stroke, sw)] : []),
         ],
       };
+    case 'binding':
+      // UML role binding: a dashed line from the collaboration to the class, no head.
+      return { lines: [line(pts, '4 4', Math.max(0.8, sw * 0.8))], heads: [] };
     case 'dependency':
     case 'uses':
       return { lines: [line(pts, '6 5')], heads: [openArrow(end, dEnd, stroke, sw)] };
@@ -270,6 +273,12 @@ export function relationSentence(e: DiagramEdge, model: DiagramModel, locale: Lo
     const base = (n?.label ?? n?.name ?? id).split('\n')[0]!;
     return column ? `${base}.${column}` : base;
   };
+  if (e.kind === 'binding') {
+    // A role line of a design pattern: the role is drawn next to the class.
+    const role = e.to.role ?? '';
+    const [p, c] = [name(e.from.node), name(e.to.node)];
+    return locale === 'pt' ? `${c} tem o papel de ${role} no padrão ${p}` : `${c} plays ${role} in the ${p} pattern`;
+  }
   const f = SENTENCES[locale][e.kind] ?? ((a: string, b: string) => `${a} → ${b}`);
   return f(name(e.from.node, e.from.column), name(e.to.node, e.to.column));
 }
