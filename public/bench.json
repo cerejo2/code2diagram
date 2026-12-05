@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-04T21:26:14.031Z",
+  "generatedAt": "2026-12-05T15:31:48.136Z",
   "languages": {
     "java": {
-      "cases": 24,
-      "publicCases": 13,
+      "cases": 32,
+      "publicCases": 21,
       "privateCases": 11,
       "nodes": {
         "tp": 149,
@@ -46,6 +46,144 @@
         "correct": 70,
         "total": 75,
         "accuracy": 0.9333333333333333
+      },
+      "patterns": {
+        "tp": 42,
+        "fp": 3,
+        "fn": 2,
+        "precision": 0.9333333333333333,
+        "recall": 0.9545454545454546,
+        "f1": 0.9438202247191012
+      },
+      "patternRoles": {
+        "tp": 156,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "patternsBy": {
+        "decorator": {
+          "score": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "privateInstances": 2,
+          "publicInstances": 3
+        },
+        "composite": {
+          "score": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "privateInstances": 1,
+          "publicInstances": 2
+        },
+        "adapter": {
+          "score": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "privateInstances": 1,
+          "publicInstances": 4
+        },
+        "bridge": {
+          "score": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "privateInstances": 1,
+          "publicInstances": 1
+        },
+        "observer": {
+          "score": {
+            "tp": 5,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.8333333333333334,
+            "recall": 1,
+            "f1": 0.9090909090909091
+          },
+          "privateInstances": 2,
+          "publicInstances": 3
+        },
+        "strategy": {
+          "score": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.75,
+            "recall": 0.75,
+            "f1": 0.75
+          },
+          "privateInstances": 0,
+          "publicInstances": 4
+        },
+        "factory": {
+          "score": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "privateInstances": 2,
+          "publicInstances": 3
+        },
+        "builder": {
+          "score": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "privateInstances": 3,
+          "publicInstances": 3
+        },
+        "singleton": {
+          "score": {
+            "tp": 2,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "f1": 0.6666666666666666
+          },
+          "privateInstances": 0,
+          "publicInstances": 3
+        },
+        "prototype": {
+          "score": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "privateInstances": 3,
+          "publicInstances": 3
+        }
       }
     },
     "bash": {

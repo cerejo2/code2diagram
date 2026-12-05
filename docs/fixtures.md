@@ -53,6 +53,7 @@ Fields:
 | `total`                                                                         | Chen: total participation on the `from` side.                                                                                                                                 |
 | `counts`                                                                        | Instead of (or with) `nodes`/`edges`: `{ nodes: { <NodeKind>: n }, edges: { <EdgeKind>: n } }`. Used for `bash.flowchart` and robustness cases such as Northwind.              |
 | `calls`                                                                         | `bash.flowchart` only: the function calls (`subroutine` nodes) from top to bottom.                                                                                            |
+| `patterns[]`                                                                    | `java.class` only: the design patterns the code has, e.g. `{ pattern: decorator, decorator: X, component: Y, concreteDecorator: [A, B] }`. Role names come from `src/model/patterns.ts`; the key role is required. `patterns: []` says the case has none. |
 | `notes`                                                                         | Free text: what the reference leaves out, doubts about the transcription.                                                                                                     |
 
 A file needs `nodes`/`edges` or `counts`/`calls`. Describe what the reference shows, not what you think it should show; record omissions in `notes`.
@@ -80,6 +81,7 @@ Checks every `expected*.yaml` under `fixtures/` and `fixtures-private/`: known k
 - **Members**: attribute and operation strings, only where the expected node lists them.
 - **Counts**: `sum(min) / sum(max)` over the listed kinds.
 - **Calls**: longest common subsequence of the call sequence.
+- **Patterns**: instances matched by `(pattern, class in the key role)`; role bindings scored apart. See `docs/patterns.md`.
 
 Precision, recall and F1 are micro-averaged per language. `npm run bench` (optionally `-- --lang java --verbose`) prints one row per case and one per language, and writes `public/bench.json` with aggregate numbers only.
 

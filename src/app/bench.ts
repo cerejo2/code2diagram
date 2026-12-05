@@ -1,5 +1,5 @@
 // The benchmark numbers published with the site (public/bench.json, made by `npm run bench`).
-import type { Lang } from '../model/types';
+import type { Lang, PatternName } from '../model/types';
 
 export interface Metric {
   tp: number;
@@ -15,10 +15,16 @@ export interface Hits {
   total: number;
   accuracy: number | null;
 }
-export type LangBench = { cases: number; publicCases: number; privateCases: number } & Record<
-  string,
-  Metric | Hits | number
+/** Java design patterns, one entry per pattern with expected or found instances. */
+export type PatternsBench = Partial<
+  Record<PatternName, { score: Metric; privateInstances: number; publicInstances: number }>
 >;
+export type LangBench = {
+  cases: number;
+  publicCases: number;
+  privateCases: number;
+  patternsBy?: PatternsBench;
+} & Record<string, Metric | Hits | number | PatternsBench | undefined>;
 
 export interface Bench {
   generatedAt: string;

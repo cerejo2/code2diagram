@@ -2,7 +2,9 @@
 // Only aggregates are published; the private course material stays private.
 import { formatPercent, useLocale, useT, type Key } from '../../i18n';
 import { LANGS } from '../../model/kinds';
-import { loadBench } from '../bench';
+import { PATTERNS } from '../../model/patterns';
+import type { PatternName } from '../../model/types';
+import { loadBench, type Hits, type LangBench, type Metric } from '../bench';
 import { useAsync } from '../useAsync';
 import { ScreenLoading } from './common';
 
@@ -27,6 +29,65 @@ const ORDER = [
   'calls',
   'counts',
 ] as const;
+
+/** Design patterns: one row per pattern, and whether the editor shows it (precision ≥ 90%). */
+function PatternsTable({ java }: { java: LangBench }) {
+  const t = useT();
+  const locale = useLocale();
+  const rows = Object.entries(java.patternsBy ?? {}) as [
+    PatternName,
+    NonNullable<LangBench['patternsBy']>[PatternName],
+  ][];
+  const all = java.patterns as Metric | undefined;
+  const roles = java.patternRoles as Metric | undefined;
+  return (
+    <section className="bench patterns-bench" aria-labelledby="b-patterns">
+      <h2 id="b-patterns">{t('accuracy.patterns')}</h2>
+      <p className="note">{t('accuracy.patternsLead')}</p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t('accuracy.pattern')}</th>
+            <th scope="col">{t('accuracy.precision')}</th>
+            <th scope="col">{t('accuracy.recall')}</th>
+            <th scope="col">{t('accuracy.instances')}</th>
+            <th scope="col">{t('accuracy.shown')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, p]) => (
+            <tr key={name} className={PATTERNS[name].enabled ? undefined : 'off'}>
+              <th scope="row">{PATTERNS[name].title}</th>
+              <td>
+                <Score v={p!.score.precision} />
+              </td>
+              <td>{formatPercent(p!.score.recall, locale)}</td>
+              <td className="muted">
+                {t('accuracy.instancesOf', { pub: p!.publicInstances, priv: p!.privateInstances })}
+              </td>
+              <td>{t(PATTERNS[name].enabled ? 'accuracy.yes' : 'accuracy.no')}</td>
+            </tr>
+          ))}
+        </tbody>
+        {all && (
+          <tfoot>
+            <tr>
+              <th scope="row">{t('accuracy.allPatterns')}</th>
+              <td>
+                <Score v={all.precision} />
+              </td>
+              <td>{formatPercent(all.recall, locale)}</td>
+              <td colSpan={2} className="muted">
+                {roles && t('accuracy.patternRoles', { v: formatPercent(roles.f1, locale) })}
+              </td>
+            </tr>
+          </tfoot>
+        )}
+      </table>
+      <p className="note">{t('accuracy.patternsBlind')}</p>
+    </section>
+  );
+}
 
 export function Accuracy() {
   const t = useT();
@@ -67,9 +128,9 @@ export function Accuracy() {
                     </thead>
                     <tbody>
                       {ORDER.map((k) => {
-                        const m = l[k];
+                        const m = l[k] as Metric | Hits | undefined;
                         // Measures with nothing to count in this language's cases are left out.
-                        if (!m || typeof m === 'number') return null;
+                        if (!m) return null;
                         if ('correct' in m)
                           return m.total ? (
                             <tr key={k}>
@@ -100,6 +161,7 @@ export function Accuracy() {
               );
             })}
           </div>
+          {b.languages.java?.patternsBy && <PatternsTable java={b.languages.java} />}
           <p className="note">{t('accuracy.strictNote')}</p>
           <p className="note">
             {t('accuracy.generated', {

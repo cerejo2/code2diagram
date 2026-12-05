@@ -62,6 +62,8 @@ These house conventions were chosen against the course references, which disagre
 
 Every node and edge carries evidence (the rule and `file:line`), so the UI can explain why an arrow exists. Ancestor lookups are iterative and cached, because a recursive walk overflowed the stack on a 3000-class inheritance chain.
 
+`patterns.ts` finds ten design patterns in `java.class` with structural rules, each instance with its roles and evidence; the editor draws only those whose measured precision passes 90%, as UML collaborations placed after the classes. See `docs/patterns.md`.
+
 Private cases may differ from their course references only where the drawing follows another convention than §7.1. The accepted differences sit next to each private case in `known.yaml`, outside the repository.
 
 ## C analyzer
