@@ -312,6 +312,7 @@ const RULES: Rule[] = [
   [/^creates (.+)$/, 'cria $1'],
   [/^(\d+) methods return this$/, '$1 métodos devolvem this'],
   [/^(.+) copy themselves$/, '$1 copiam-se a si próprios'],
+  [/^(.+), with (\d+) implementations$/, '$1, com $2 implementações'],
   [/^(\S+) is abstract and its subclasses use (\S+)$/, '$1 é abstrata e as suas subclasses usam $2'],
   [/^every constructor is private$/, 'todos os construtores são privados'],
   [/^(\S+) calls an inherited (\S+) method$/, '$1 chama um método herdado de $2'],

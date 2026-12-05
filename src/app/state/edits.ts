@@ -93,7 +93,7 @@ export function applyEdits(source: DiagramModel, edits: Edits, locale: 'pt' | 'e
       if (n.operations) out.operations = n.operations.filter(keepMember);
       return out;
     });
-  const edges = model.edges
+  const kept = model.edges
     .filter((e) => !hidden.has(e.from.node) && !hidden.has(e.to.node))
     .map((e) => {
       const ed = edits.edges[e.id];
@@ -105,7 +105,10 @@ export function applyEdits(source: DiagramModel, edits: Edits, locale: 'pt' | 'e
         to: { ...e.to, role: ed.toRole ?? e.to.role, multiplicity: ed.toMultiplicity ?? e.to.multiplicity },
       };
     });
-  return { ...model, nodes, edges };
+  // A pattern whose classes are all hidden has nothing left to point at.
+  const bound = new Set(kept.filter((e) => e.kind === 'binding').map((e) => e.from.node));
+  const shown = nodes.filter((n) => n.kind !== 'collaboration' || bound.has(n.id));
+  return { ...model, nodes: shown, edges: kept };
 }
 
 /** Undo and redo over whole edit snapshots (small objects, so copies are cheap). */

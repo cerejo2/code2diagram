@@ -56,6 +56,31 @@ describe('edits', () => {
     expect(m.edges).toEqual([]);
   });
 
+  it('drops a design pattern whose classes are all hidden', () => {
+    const withPattern: DiagramModel = {
+      ...model,
+      patterns: [
+        {
+          id: 'pattern:adapter:class:A',
+          pattern: 'adapter',
+          roles: [
+            { role: 'adapter', node: 'class:A' },
+            { role: 'adaptee', node: 'class:B' },
+          ],
+          confidence: 1,
+          evidence: [],
+        },
+      ],
+    };
+    const e = emptyEdits();
+    e.filters.patterns = true;
+    expect(applyEdits(withPattern, e).nodes.map((n) => n.kind)).toContain('collaboration');
+    e.hidden.push('class:B');
+    expect(applyEdits(withPattern, e).nodes.map((n) => n.kind)).toContain('collaboration');
+    e.hidden.push('class:A');
+    expect(applyEdits(withPattern, e).nodes.map((n) => n.id)).toEqual([]);
+  });
+
   it('undoes and redoes, and ignores no-op commits', () => {
     let h = historyOf(emptyEdits());
     const moved = { ...h.present, positions: { 'class:A': { x: 40, y: 40 } } };
