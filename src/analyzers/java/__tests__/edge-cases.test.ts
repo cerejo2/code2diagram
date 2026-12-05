@@ -444,8 +444,10 @@ describe('syntax errors and hostile input', () => {
     expect(edgeList(m)).toContain('composition Z->C0 c 1');
   });
 
-  it('every prefix of every public fixture file analyzes without an exception', async () => {
-    for (const fx of publicCases) {
+  // One test per fixture: the loop grows with every new public case.
+  it.each(publicCases.map((fx) => [fx.name, fx] as const))(
+    'every prefix of every %s file analyzes without an exception',
+    async (_name, fx) => {
       for (const f of fx.files) {
         const step = Math.max(7, Math.floor(f.content.length / 40));
         for (let cut = 0; cut <= f.content.length; cut += step) {
@@ -454,8 +456,8 @@ describe('syntax errors and hostile input', () => {
           expect(wellFormed(m, files), `${fx.name}/${f.path} cut at ${cut}`).toEqual([]);
         }
       }
-    }
-  });
+    },
+  );
 });
 
 describe('ids, evidence and duplicates', () => {
