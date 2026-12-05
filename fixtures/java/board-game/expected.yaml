@@ -69,3 +69,4 @@ notes: >-
   Game.getTurn, and the dependencies Player to Board, Movable to Position and Game to Pawn, Color and
   Position (locals, new and the static call Color.values()). Piece.moveTo also writes the position
   field from a parameter, which only confirms the aggregation. Piece.canReach is abstract.
+patterns: []

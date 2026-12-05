@@ -1,0 +1,11 @@
+kind: java.class
+source: original
+notes: >-
+  Held-out case: an object adapter, a class adapter whose name does not say so, a decorator
+  with no abstract base, a GoF Factory Method, and a look-alike: a service that implements a
+  lifecycle interface and calls the repository it is given is not adapting anything.
+patterns:
+  - { pattern: adapter, adapter: LegacyBankAdapter, target: PaymentGateway, adaptee: LegacyBank }
+  - { pattern: adapter, adapter: TerminalGateway, target: PaymentGateway, adaptee: CardTerminal }
+  - { pattern: decorator, decorator: RetryingGateway, component: PaymentGateway, concreteComponent: [LegacyBankAdapter, TerminalGateway] }
+  - { pattern: factory, factory: Checkout, product: Receipt, concreteProduct: [EmailReceipt, PaperReceipt], concreteFactory: [OnlineCheckout, StoreCheckout] }

@@ -1,0 +1,12 @@
+kind: java.class
+source: original
+notes: >-
+  Held-out case: a fluent nested builder, a GoF builder steered by a director, a prototype
+  through clone() with a catalog, the textbook Bridge (the abstract class keeps the
+  implementor and its subclasses use it), and a look-alike: a value class with copy() and no
+  family or registry around it.
+patterns:
+  - { pattern: builder, builder: Article.Builder, product: Article }
+  - { pattern: builder, builder: PageBuilder, concreteBuilder: [HtmlPageBuilder, MarkdownPageBuilder], director: Editor, product: Page }
+  - { pattern: prototype, prototype: Layout, registry: LayoutCatalog }
+  - { pattern: bridge, implementor: Channel, concreteImplementor: [EmailChannel, PushChannel], abstraction: Notice, refinedAbstraction: [DigestNotice, UrgentNotice] }

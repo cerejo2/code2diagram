@@ -9,6 +9,7 @@ import { parse } from 'yaml';
 import { compareModel } from '../../../bench/compare';
 import { type FixtureCase, hasPrivateFixtures, loadFixtures, runFixture } from '../../../bench/fixtures';
 import { javaAnalyzer } from '..';
+import { PATTERNS } from '../../../model/patterns';
 
 const publicCases = await loadFixtures({ lang: 'java', includePrivate: false });
 const privateCases = hasPrivateFixtures('java') ? await loadFixtures({ lang: 'java', includePublic: false }) : [];
@@ -24,6 +25,21 @@ const EXPECTED_DIAGNOSTICS: Record<string, RegExp> = {
   'edge-syntax': /^missing [)}] near ""$/,
 };
 
+/**
+ * Pattern misses the held-out cases measured and the rules keep, on purpose: each one is a
+ * pattern turned off in the editor (below the 90% precision threshold) or one no rule looks for.
+ * Fixing them by hand would only teach the rules these cases. See docs/patterns.md.
+ */
+const KNOWN_PATTERN_MISSES: Record<string, string[]> = {
+  'patterns-transit': ['missing pattern strategy:Router'],
+  'patterns-kitchen': [
+    'missing pattern singleton:Inventory',
+    'extra pattern observer:Pantry',
+    'extra pattern singleton:Settings',
+    'extra pattern strategy:Recipe',
+  ],
+};
+
 describe('public Java fixtures', () => {
   it('there is at least one', () => expect(publicCases.length).toBeGreaterThan(0));
 
@@ -32,9 +48,14 @@ describe('public Java fixtures', () => {
     expect(fx.expected.length).toBeGreaterThan(0);
     for (const r of await runFixture(fx)) {
       const s = r.score;
-      expect({ file: r.expected.file, misses: s.misses }).toEqual({ file: r.expected.file, misses: [] });
-      expect(s.nodes).toMatchObject(perfect);
-      expect(s.edgesStrict).toMatchObject(perfect);
+      const known = KNOWN_PATTERN_MISSES[fx.name] ?? [];
+      expect({ file: r.expected.file, misses: [...s.misses].sort() }).toEqual({
+        file: r.expected.file,
+        misses: [...known].sort(),
+      });
+      // Pattern-only cases list no nodes or edges to score.
+      expect(r.expected.data.nodes ? s.nodes : perfect).toMatchObject(perfect);
+      expect(r.expected.data.edges ? s.edgesStrict : perfect).toMatchObject(perfect);
       expect(s.members?.f1 ?? 1).toBe(1);
       expect(s.roles?.accuracy ?? 1).toBe(1);
       expect(s.multiplicities?.accuracy ?? 1).toBe(1);
@@ -134,5 +155,15 @@ describe.skipIf(!privateCases.length)('private Java fixtures (local only)', () =
       const s = compareModel(await javaAnalyzer.analyze(fx.files, e.data.kind, ALL_ON), e.data);
       expect({ name, stale: misses.filter((m) => !s.misses.includes(m)) }).toEqual({ name, stale: [] });
     }
+  });
+});
+
+describe('design patterns', () => {
+  it('every known pattern miss is a pattern the editor does not show', () => {
+    for (const misses of Object.values(KNOWN_PATTERN_MISSES))
+      for (const m of misses) {
+        const name = /pattern (\w+):/.exec(m)?.[1] as keyof typeof PATTERNS;
+        expect({ m, enabled: PATTERNS[name].enabled }).toEqual({ m, enabled: false });
+      }
   });
 });

@@ -54,3 +54,4 @@ notes: >-
   from a constructor parameter, so aggregation. The comment in "extends /* ... */ Poligono" must not hide the
   generalization. Geometria names Circulo, Retangulo, Ponto and Poligono only in switch patterns (a type
   pattern, a record pattern and its component), which are uses.
+patterns: []

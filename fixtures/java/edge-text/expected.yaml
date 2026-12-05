@@ -29,3 +29,4 @@ notes: >-
   uppercase accented first letter (Órgão): Órgão.contar(...) is a static call, so a dependency, and
   getTítulo is a trivial getter (hidden). The classes in the comments, in the string literal and in the
   text block are not code. Three top-level types share one file.
+patterns: []

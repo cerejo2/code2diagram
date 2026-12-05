@@ -1,0 +1,14 @@
+kind: java.class
+source: original
+notes: >-
+  Second held-out case, written after the first round of fixes: an Observer whose observer
+  is an abstract class and whose loop sits in a private method called when the state
+  changes, two strategies given only to the constructor (one family is stateless, the other
+  keeps a cache), an eagerly built Singleton, a factory with if/else, and a look-alike: a
+  value object with a private constructor, a NONE constant and a static of() method.
+patterns:
+  - { pattern: observer, subject: Station, observer: Display, concreteObserver: [AppDisplay, PlatformDisplay] }
+  - { pattern: strategy, context: FareCalculator, strategy: PricingRule, concreteStrategy: [FlatRule, ZoneRule] }
+  - { pattern: strategy, context: Router, strategy: PathFinder, concreteStrategy: [FewestTransfers, ShortestPath] }
+  - { pattern: singleton, singleton: Network }
+  - { pattern: factory, factory: TicketMachine, product: Ticket, concreteProduct: [DayPass, SingleTicket] }

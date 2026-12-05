@@ -24,3 +24,4 @@ notes: >-
   Three files do not compile: Biblioteca.contar( has no closing parenthesis, new Autor(; in Livro is not
   closed, and Truncado.java ends in the middle of a method. Each error becomes a diagnostic with its file and
   line, and the analysis carries on with what the parser recovers, so every class and relation is still there.
+patterns: []

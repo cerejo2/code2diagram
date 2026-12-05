@@ -1,0 +1,10 @@
+kind: java.class
+source: original
+notes: >-
+  Held-out case for the pattern rules: Observer with a lambda notify, a lazy Singleton, and
+  three look-alikes that are not patterns (a utility class with a private constructor, and a
+  room that switches off its devices: a list of an interface filled by an add method and
+  looped over, which is shaped like an Observer but notifies nobody of anything).
+patterns:
+  - { pattern: observer, subject: Thermostat, observer: TemperatureListener, concreteObserver: [HeaterControl, WallDisplay] }
+  - { pattern: singleton, singleton: HomeClock }

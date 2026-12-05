@@ -1,6 +1,6 @@
 // Entry point of the layout stage: builds 3 to 6 candidate layouts with
 // different strategies, scores them and returns them best first (§5.2).
-import type { DiagramEdge, DiagramKind } from '../model/types';
+import type { DiagramEdge, DiagramKind, DiagramModel } from '../model/types';
 import { placeWithElk, type ElkInputEdge, type ElkPlacementOptions } from './elk';
 import { layoutChen } from './chen';
 import { layoutFlowchart } from './flowchart';
@@ -34,6 +34,26 @@ function layeringEdge(e: DiagramEdge, kind: DiagramKind): ElkInputEdge | undefin
     return { id: e.id, source: e.from.node, target: e.to.node };
   }
   return { id: e.id, source: e.from.node, target: e.to.node };
+}
+
+/** `ancestorOf(a, b)`: is `a` a (transitive) parent of `b` through generalizations and realizations? */
+function hierarchyAncestors(model: DiagramModel): (a: string, b: string) => boolean {
+  const parents = new Map<string, string[]>();
+  for (const e of model.edges)
+    if (HIER.has(e.kind) && e.from.node !== e.to.node)
+      parents.set(e.from.node, [...(parents.get(e.from.node) ?? []), e.to.node]);
+  return (a, b) => {
+    const seen = new Set<string>();
+    const stack = [...(parents.get(b) ?? [])];
+    while (stack.length) {
+      const x = stack.pop()!;
+      if (x === a) return true;
+      if (seen.has(x)) continue;
+      seen.add(x);
+      stack.push(...(parents.get(x) ?? []));
+    }
+    return false;
+  };
 }
 
 interface Strategy {
@@ -77,7 +97,17 @@ async function graphLayout(input: LayoutInput, s: Strategy): Promise<Layout> {
   const { model } = input;
   const ids = model.nodes.map((n) => n.id);
   const sizes = new Map<string, Size>(ids.map((id) => [id, input.sizeOf(id)]));
-  const layerEdges = model.edges.map((e) => layeringEdge(e, model.kind)).filter((e): e is ElkInputEdge => !!e);
+  // In UML a class that is a C and also holds a C (a decorator, a composite) has a line up to its own
+  // ancestor; ELK would read it as "the child goes on top" and break the cycle by flipping the
+  // generalization. Such lines are laid out ancestor first, so the hierarchy always wins.
+  const ancestorOf = hierarchyAncestors(model);
+  const layerEdges = model.edges
+    .map((e) => {
+      const l = layeringEdge(e, model.kind);
+      if (!l || HIER.has(e.kind) || !UML_KINDS.has(model.kind)) return l;
+      return ancestorOf(l.target, l.source) ? { ...l, source: l.target, target: l.source } : l;
+    })
+    .filter((e): e is ElkInputEdge => !!e);
   const last = new Set(model.nodes.filter((n) => n.kind === 'external').map((n) => n.id));
   const comps = components(
     ids,

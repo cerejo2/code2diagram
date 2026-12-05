@@ -10,8 +10,9 @@ import { parseArgs } from 'node:util';
 import '../src/analyzers/shared/tree-sitter-node';
 import { type Accuracy, type Score, sumAccuracies, sumScores } from '../src/bench/compare';
 import { type ExpectedResult, loadFixtures, projectRoot, runFixture } from '../src/bench/fixtures';
-import { LANGS } from '../src/model/kinds';
-import type { Lang } from '../src/model/types';
+import { LANGS, PATTERN_NAMES } from '../src/model/kinds';
+import { PATTERNS, PATTERN_THRESHOLD } from '../src/model/patterns';
+import type { Lang, PatternName } from '../src/model/types';
 
 const { values } = parseArgs({
   options: {
@@ -44,6 +45,28 @@ interface Aggregate {
   multiplicities?: Accuracy;
   columns?: Accuracy;
   counts?: Accuracy;
+  /** java.class design patterns: instances and role bindings, over every case that lists patterns. */
+  patterns?: Score;
+  patternRoles?: Score;
+  /** Per pattern: the score, and how many of the expected instances come from course labs (private cases). */
+  patternsBy?: Partial<Record<PatternName, { score: Score; privateInstances: number; publicInstances: number }>>;
+}
+
+function patternsBy(results: ExpectedResult[]): Aggregate['patternsBy'] {
+  const out: NonNullable<Aggregate['patternsBy']> = {};
+  for (const name of PATTERN_NAMES) {
+    const withP = results.filter((r) => r.expected.data.patterns);
+    const s = sumScores(
+      withP.map((r) => r.score.patternsBy?.[name] ?? { tp: 0, fp: 0, fn: 0, precision: 1, recall: 1, f1: 1 }),
+    );
+    if (!s || s.tp + s.fp + s.fn === 0) continue;
+    const count = (priv: boolean) =>
+      withP
+        .filter((r) => r.fixture.private === priv)
+        .reduce((a, r) => a + (r.expected.data.patterns ?? []).filter((p) => p.pattern === name).length, 0);
+    out[name] = { score: s, privateInstances: count(true), publicInstances: count(false) };
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 function aggregate(results: ExpectedResult[]): Aggregate {
@@ -61,11 +84,18 @@ function aggregate(results: ExpectedResult[]): Aggregate {
     multiplicities: sumAccuracies(s.map((x) => x.multiplicities)),
     columns: sumAccuracies(s.map((x) => x.columns)),
     counts: sumAccuracies(s.map((x) => x.counts)),
+    patterns: sumScores(s.map((x) => x.patterns)),
+    patternRoles: sumScores(s.map((x) => x.patternRoles)),
+    patternsBy: patternsBy(results),
   };
 }
 
 const header = 'case'.padEnd(34) + 'kind'.padEnd(17) + ' nodes  strict relaxed members  roles   mult   counts  calls';
-const row = (label: string, kind: string, a: Omit<Aggregate, 'cases' | 'publicCases' | 'privateCases'>) =>
+const row = (
+  label: string,
+  kind: string,
+  a: Omit<Aggregate, 'cases' | 'publicCases' | 'privateCases' | 'patternsBy'>,
+) =>
   label.padEnd(34) +
   kind.padEnd(17) +
   [
@@ -101,6 +131,25 @@ if (!results.length) {
   for (const l of LANGS) {
     const mine = results.filter((r) => r.fixture.lang === l);
     if (mine.length) console.log(row(`${l} (${mine.length})`, '', aggregate(mine)));
+  }
+  const java = aggregate(results.filter((r) => r.fixture.lang === 'java'));
+  if (java.patternsBy) {
+    console.log('\nDesign patterns (java.class); instances matched by the class in the key role');
+    console.log('pattern'.padEnd(12) + ' precision recall  tp  fp  fn  from labs  shown');
+    for (const [name, p] of Object.entries(java.patternsBy) as [
+      PatternName,
+      NonNullable<Aggregate['patternsBy']>[PatternName],
+    ][]) {
+      const passes = p!.score.precision >= PATTERN_THRESHOLD;
+      console.log(
+        name.padEnd(12) +
+          `${pct(p!.score.precision)}   ${pct(p!.score.recall)} ${String(p!.score.tp).padStart(3)} ${String(p!.score.fp).padStart(3)} ${String(p!.score.fn).padStart(3)}` +
+          `  ${String(p!.privateInstances).padStart(9)}  ${PATTERNS[name].enabled ? 'yes' : 'no '}${passes === PATTERNS[name].enabled ? '' : '  ← enabled flag disagrees with the threshold'}`,
+      );
+    }
+    console.log(
+      `all         ${pct(java.patterns?.precision)}   ${pct(java.patterns?.recall)}   roles F1 ${pct(java.patternRoles?.f1)}`,
+    );
   }
 }
 

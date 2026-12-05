@@ -34,3 +34,4 @@ notes: >-
   as a constant (Prioridade.MEDIA, not new) and escalar is not a setter by name, so association. The nested
   enum is static and nests in Tarefa; Estado inside Tarefa resolves to Tarefa.Estado. The type argument in
   Comparavel<Prioridade> is the enum itself, so no extra edge.
+patterns: []

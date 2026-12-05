@@ -1,0 +1,13 @@
+kind: java.class
+source: original
+notes: >-
+  Second held-out case: the textbook Decorator where only the concrete decorators delegate,
+  a Composite over an abstract class, an object adapter named Wrapper, a Prototype handed
+  out by a library, and two look-alikes: an undo history (Command, not in the catalogue,
+  looping over a stack it pushes to) and a fluent cursor whose selection() returns a range,
+  which is not a builder.
+patterns:
+  - { pattern: decorator, decorator: ViewDecorator, component: TextView, concreteComponent: PlainView, concreteDecorator: [BorderView, LineNumberView] }
+  - { pattern: composite, composite: MenuGroup, component: MenuEntry, leaf: MenuAction }
+  - { pattern: adapter, adapter: ClipboardWrapper, target: Clipboard, adaptee: SystemClipboard }
+  - { pattern: prototype, prototype: Snippet, registry: SnippetLibrary }

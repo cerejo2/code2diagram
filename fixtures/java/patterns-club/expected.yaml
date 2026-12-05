@@ -1,0 +1,7 @@
+kind: java.class
+source: original
+notes: >-
+  Held-out negative case: ordinary polymorphism and no pattern. A club keeps a list of people
+  and greets each one, and holds its president; a ticket has a static helper that creates a
+  guest.
+patterns: []

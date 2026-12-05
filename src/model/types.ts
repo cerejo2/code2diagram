@@ -78,7 +78,8 @@ export type NodeKind =
   | 'decision'
   | 'io'
   | 'subroutine'
-  | 'connector'; // fluxograma
+  | 'connector' // fluxograma
+  | 'collaboration'; // padrão de desenho (elipse tracejada)
 
 export interface DiagramNode {
   id: string; // estável entre execuções: `${kind}:${nomeQualificado}`
@@ -109,7 +110,8 @@ export type EdgeKind =
   | 'foreign-key'
   | 'participation'
   | 'isa'
-  | 'flow';
+  | 'flow'
+  | 'binding'; // padrão de desenho → classe, com o papel
 
 export interface EdgeEnd {
   node: string;
@@ -142,6 +144,31 @@ export interface Diagnostic {
   ref?: SourceRef;
 }
 
+export type PatternName =
+  | 'decorator'
+  | 'composite'
+  | 'adapter'
+  | 'bridge'
+  | 'observer'
+  | 'strategy'
+  | 'factory'
+  | 'builder'
+  | 'singleton'
+  | 'prototype';
+
+export interface PatternRole {
+  role: string; // nome GoF em inglês: 'component', 'concreteDecorator'
+  node: string; // id do nó
+}
+
+export interface PatternInstance {
+  id: string; // `pattern:${nome}:${id do nó central}`
+  pattern: PatternName;
+  roles: PatternRole[]; // o primeiro é o papel central
+  confidence: number;
+  evidence: Evidence[];
+}
+
 export interface DiagramModel {
   lang: Lang;
   kind: DiagramKind;
@@ -149,6 +176,7 @@ export interface DiagramModel {
   nodes: DiagramNode[];
   edges: DiagramEdge[];
   diagnostics: Diagnostic[];
+  patterns?: PatternInstance[]; // java.class: padrões encontrados, desenhados só quando pedidos
 }
 
 export interface SourceFile {

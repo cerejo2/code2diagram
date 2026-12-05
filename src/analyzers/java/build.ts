@@ -48,7 +48,7 @@ function typeNode(t: JType, withMembers: boolean, opts: JavaOptions): JavaNode {
   return node;
 }
 
-function visibleTypes(types: readonly JType[], opts: JavaOptions): JType[] {
+export function visibleTypes(types: readonly JType[], opts: JavaOptions): JType[] {
   return types.filter((t) => opts.showMain || !isLauncher(t));
 }
 

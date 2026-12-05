@@ -1,0 +1,18 @@
+kind: java.class
+source: original
+notes: >-
+  Third held-out case, written after the second round of fixes and scored once, with no
+  changes to the rules afterwards. Traps aimed at those fixes: a pantry loop that also counts
+  restocks (a state change next to a loop that notifies nobody), a recipe whose main dish can
+  be swapped (an entity, not a behaviour), settings with a stored DEFAULT that also lets you
+  make others (not a Singleton), and a wrapper that is a decorator rather than an adapter.
+  The enum Singleton is listed because it is one, though no rule looks for it.
+patterns:
+  - { pattern: observer, subject: Kitchen, observer: Screen, concreteObserver: [PassScreen, WaiterPager] }
+  - { pattern: strategy, context: Oven, strategy: BakingMode, concreteStrategy: [Convection, Grill] }
+  - { pattern: adapter, adapter: ScaleAdapter, target: WeightSensor, adaptee: UsbScale }
+  - { pattern: decorator, decorator: TimingWrapper, component: Timer, concreteComponent: EggTimer }
+  - { pattern: singleton, singleton: Inventory }
+  - { pattern: builder, builder: PlateBuilder, product: Plate }
+  - { pattern: factory, factory: DishFactory, product: Dish, concreteProduct: [Salad, Soup] }
+  - { pattern: prototype, prototype: Recipe, registry: RecipeBook }

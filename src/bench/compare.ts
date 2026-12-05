@@ -13,7 +13,8 @@
 // - calls (bash.flowchart): longest common subsequence of the call sequence.
 import { ASSOCIATION_FAMILY, langOfKind } from '../model/kinds';
 import { formatAttribute, formatOperation, normalizeMember } from '../model/format';
-import type { DiagramEdge, DiagramModel, DiagramNode, EdgeKind } from '../model/types';
+import { PATTERNS } from '../model/patterns';
+import type { DiagramEdge, DiagramModel, DiagramNode, EdgeKind, PatternName } from '../model/types';
 import type { Expected, ExpectedEdge } from './expected';
 
 export interface Score {
@@ -41,6 +42,11 @@ export interface CaseScore {
   members?: Score;
   counts?: Accuracy;
   calls?: Score;
+  /** java.class: pattern instances matched by (pattern, class in the key role), overall and per pattern. */
+  patterns?: Score;
+  patternsBy?: Partial<Record<PatternName, Score>>;
+  /** Role bindings (role = class) over the matched instances. */
+  patternRoles?: Score;
   /** Human-readable differences, for test failure messages and the bench's --verbose. */
   misses: string[];
 }
@@ -285,5 +291,57 @@ export function compareModel(model: DiagramModel, expected: Expected): CaseScore
       misses.push(`calls: expected [${expected.calls.join(', ')}], got [${got.join(', ')}]`);
   }
 
+  if (expected.patterns) scorePatterns(model, expected, nameOf, out);
+
   return out;
+}
+
+function scorePatterns(model: DiagramModel, expected: Expected, nameOf: (id: string) => string, out: CaseScore): void {
+  const misses = out.misses;
+  const want = expected.patterns ?? [];
+  const got = (model.patterns ?? []).map((p) => {
+    const roles: Record<string, string[]> = {};
+    for (const r of p.roles) (roles[r.role] ??= []).push(nameOf(r.node));
+    return { pattern: p.pattern, roles };
+  });
+  const keyOf = (p: { pattern: PatternName; roles: Record<string, string[]> }) =>
+    `${p.pattern}:${p.roles[PATTERNS[p.pattern].key]?.[0] ?? ''}`;
+  const by: Partial<Record<PatternName, { tp: number; fp: number; fn: number }>> = {};
+  const tally = (p: PatternName, k: 'tp' | 'fp' | 'fn') => {
+    const s = (by[p] ??= { tp: 0, fp: 0, fn: 0 });
+    s[k]++;
+  };
+  const roles = { tp: 0, fp: 0, fn: 0 };
+  const gotKeys = new Map(got.map((g) => [keyOf(g), g]));
+  const wantKeys = new Set(want.map(keyOf));
+  for (const w of want) {
+    const g = gotKeys.get(keyOf(w));
+    if (!g) {
+      tally(w.pattern, 'fn');
+      misses.push(`missing pattern ${keyOf(w)}`);
+      continue;
+    }
+    tally(w.pattern, 'tp');
+    const flat = (r: Record<string, string[]>) =>
+      Object.entries(r).flatMap(([role, names]) => names.map((n) => `${role}=${n}`));
+    const m = matchKeys(flat(w.roles), flat(g.roles));
+    roles.tp += m.tp;
+    roles.fp += m.extra.length;
+    roles.fn += m.missing.length;
+    for (const k of m.missing) misses.push(`${keyOf(w)}: missing role ${k}`);
+    for (const k of m.extra) misses.push(`${keyOf(w)}: extra role ${k}`);
+  }
+  for (const g of got)
+    if (!wantKeys.has(keyOf(g))) {
+      tally(g.pattern, 'fp');
+      misses.push(`extra pattern ${keyOf(g)}`);
+    }
+  const all = Object.values(by).reduce((a, s) => ({ tp: a.tp + s.tp, fp: a.fp + s.fp, fn: a.fn + s.fn }), {
+    tp: 0,
+    fp: 0,
+    fn: 0,
+  });
+  out.patterns = score(all.tp, all.fp, all.fn);
+  out.patternsBy = Object.fromEntries(Object.entries(by).map(([k, s]) => [k, score(s.tp, s.fp, s.fn)]));
+  out.patternRoles = score(roles.tp, roles.fp, roles.fn);
 }

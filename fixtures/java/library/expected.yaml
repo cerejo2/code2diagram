@@ -59,3 +59,4 @@ notes: >-
   Catalog.items is filled with put(key, item) from a parameter, read as the add(p) case of the
   aggregation rule, and its multiplicity comes from the Map value. Desk.loans is composition because
   of add(new Loan(...)). Item.describe is abstract (italic when drawn).
+patterns: []

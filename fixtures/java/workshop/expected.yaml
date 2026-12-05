@@ -67,3 +67,4 @@ notes: >-
   have no modifier but are implicitly public, hence "+". Hidden by default: Bay.getNumber,
   RepairOrder.getStatus and the dependencies Workshop to Car (parameters) and Workshop to Status
   (constant access). The nesting edge goes from the nested class to its owner.
+patterns: []

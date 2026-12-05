@@ -1,0 +1,10 @@
+kind: java.class
+source: original
+notes: >-
+  Held-out case: Composite with a list, Strategy set by constructor and setter, and a
+  look-alike: a canvas that keeps one shape as its background (a field of an interface with
+  several implementations, given from outside and called) is a part of the drawing, not a
+  swappable behaviour.
+patterns:
+  - { pattern: composite, composite: Group, component: Shape, leaf: [Circle, Square] }
+  - { pattern: strategy, context: Exporter, strategy: ExportFormat, concreteStrategy: [JsonFormat, SvgFormat] }

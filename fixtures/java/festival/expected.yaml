@@ -62,3 +62,4 @@ notes: >-
   composition because the constructor puts new Stage(...) as Map values. Varargs show as String....
   Accessors hidden by default: Act.getName, Slot.getItem, Stage.setCrew, Festival.getRevenue. The
   record has no declared methods, so its operation list is empty.
+patterns: []

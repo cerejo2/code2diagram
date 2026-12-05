@@ -2,8 +2,9 @@
 // so it can run in tests, in scripts and, later, in the browser.
 import { parse } from 'yaml';
 import type { AnalyzeOptions } from '../analyzers/types';
-import { DIAGRAM_KINDS, EDGE_KINDS, NODE_KINDS } from '../model/kinds';
-import type { DiagramKind, EdgeKind, NodeKind } from '../model/types';
+import { DIAGRAM_KINDS, EDGE_KINDS, NODE_KINDS, PATTERN_NAMES } from '../model/kinds';
+import { PATTERNS } from '../model/patterns';
+import type { DiagramKind, EdgeKind, NodeKind, PatternName } from '../model/types';
 
 export type ExpectedSource = 'diagram' | 'self-made' | 'original';
 
@@ -33,6 +34,12 @@ export interface ExpectedEdge {
   label?: string;
 }
 
+/** A design pattern instance: the pattern and, for each role, the class name(s) that play it. */
+export interface ExpectedPattern {
+  pattern: PatternName;
+  roles: Record<string, string[]>;
+}
+
 export interface ExpectedCounts {
   nodes?: Partial<Record<NodeKind, number>>;
   edges?: Partial<Record<EdgeKind, number>>;
@@ -47,13 +54,15 @@ export interface Expected {
   counts?: ExpectedCounts;
   /** bash.flowchart: the sequence of calls to project functions, top to bottom. */
   calls?: string[];
+  /** java.class: every design pattern instance in the code (an empty list says there are none). */
+  patterns?: ExpectedPattern[];
   notes?: string;
 }
 
 export type Validation = { ok: true; value: Expected; warnings: string[] } | { ok: false; errors: string[] };
 
 const SOURCES: readonly string[] = ['diagram', 'self-made', 'original'];
-const TOP_KEYS = new Set(['kind', 'source', 'options', 'nodes', 'edges', 'counts', 'calls', 'notes']);
+const TOP_KEYS = new Set(['kind', 'source', 'options', 'nodes', 'edges', 'counts', 'calls', 'patterns', 'notes']);
 const NODE_KEYS = new Set(['name', 'kind', 'stereotypes', 'attributes', 'operations']);
 // prettier-ignore
 const EDGE_KEYS = new Set([
@@ -159,14 +168,45 @@ export function validateExpected(data: unknown): Validation {
 
   if (data.calls !== undefined && !isStrList(data.calls)) errors.push('calls must be a list of strings');
 
-  const hasGraph = data.nodes !== undefined || data.edges !== undefined;
+  // patterns: [{ pattern: decorator, decorator: X, component: Y, concreteDecorator: [A, B] }]
+  const patterns: ExpectedPattern[] = [];
+  if (data.patterns !== undefined) {
+    if (!Array.isArray(data.patterns)) errors.push('patterns must be a list');
+    else
+      data.patterns.forEach((p, i) => {
+        const at = `patterns[${i}]`;
+        if (!isObj(p)) return errors.push(`${at} must be a mapping`);
+        if (!(PATTERN_NAMES as readonly unknown[]).includes(p.pattern))
+          return errors.push(`${at}.pattern must be one of ${PATTERN_NAMES.join(', ')}`);
+        const spec = PATTERNS[p.pattern as PatternName];
+        const roles: Record<string, string[]> = {};
+        for (const [k, v] of Object.entries(p)) {
+          if (k === 'pattern') continue;
+          if (!spec.roles.includes(k))
+            errors.push(`${at}: "${k}" is not a role of ${p.pattern} (${spec.roles.join(', ')})`);
+          else if (typeof v === 'string') roles[k] = [v];
+          else if (isStrList(v)) roles[k] = v;
+          else errors.push(`${at}.${k} must be a class name or a list of names`);
+        }
+        if (!roles[spec.key]) errors.push(`${at} needs the role ${spec.key}`);
+        patterns.push({ pattern: p.pattern as PatternName, roles });
+      });
+  }
+  if (data.patterns !== undefined && data.kind !== 'java.class')
+    warnings.push('patterns are only scored for java.class');
+
+  const hasGraph = data.nodes !== undefined || data.edges !== undefined || data.patterns !== undefined;
   const hasCounts = data.counts !== undefined || data.calls !== undefined;
-  if (!hasGraph && !hasCounts) errors.push('needs nodes/edges, or counts/calls');
+  if (!hasGraph && !hasCounts) errors.push('needs nodes/edges/patterns, or counts/calls');
   if (data.calls !== undefined && data.kind !== 'bash.flowchart')
     warnings.push('calls is only scored for bash.flowchart');
-  if (hasGraph && data.nodes === undefined) warnings.push('edges without nodes: node scores are skipped');
+  if (data.edges !== undefined && data.nodes === undefined)
+    warnings.push('edges without nodes: node scores are skipped');
 
-  return errors.length ? { ok: false, errors } : { ok: true, value: data as unknown as Expected, warnings };
+  if (errors.length) return { ok: false, errors };
+  const value = { ...data } as unknown as Expected;
+  if (data.patterns !== undefined) value.patterns = patterns;
+  return { ok: true, value, warnings };
 }
 
 /** Parses and validates the text of an expected.yaml. */

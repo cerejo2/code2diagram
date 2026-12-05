@@ -1,6 +1,6 @@
 // Runtime lists of the contract's string unions (for validators and UI menus).
 // The `Exhaustive` checks fail to compile if types.ts gains a value missing here.
-import type { DiagramKind, EdgeKind, Lang, MemberFlag, NodeKind } from './types';
+import type { DiagramKind, EdgeKind, Lang, MemberFlag, NodeKind, PatternName } from './types';
 
 type Exhaustive<Union, List extends readonly Union[]> = [Union] extends [List[number]] ? List : never;
 
@@ -23,6 +23,7 @@ const nodeKinds = [
   'function', 'script', 'external',
   'table', 'view', 'entity', 'weak-entity', 'relationship', 'identifying-relationship',
   'terminator', 'process', 'decision', 'io', 'subroutine', 'connector',
+  'collaboration',
 ] as const;
 export const NODE_KINDS: Exhaustive<NodeKind, typeof nodeKinds> = nodeKinds;
 
@@ -30,9 +31,16 @@ export const NODE_KINDS: Exhaustive<NodeKind, typeof nodeKinds> = nodeKinds;
 const edgeKinds = [
   'generalization', 'realization', 'association', 'aggregation', 'composition',
   'dependency', 'nesting', 'include', 'call', 'source', 'uses',
-  'foreign-key', 'participation', 'isa', 'flow',
+  'foreign-key', 'participation', 'isa', 'flow', 'binding',
 ] as const;
 export const EDGE_KINDS: Exhaustive<EdgeKind, typeof edgeKinds> = edgeKinds;
+
+// prettier-ignore
+const patternNames = [
+  'decorator', 'composite', 'adapter', 'bridge', 'observer',
+  'strategy', 'factory', 'builder', 'singleton', 'prototype',
+] as const;
+export const PATTERN_NAMES: Exhaustive<PatternName, typeof patternNames> = patternNames;
 
 // prettier-ignore
 const memberFlags = [

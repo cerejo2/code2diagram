@@ -38,3 +38,4 @@ notes: >-
   Floresta.arvores is created as an ArrayList, which is not an Arvore, so association. Floresta names the
   inner class through a parameterised outer type, Arvore<String>.Percurso, which must resolve to
   Arvore.Percurso. Iterable, Iterator, Comparator and Runnable are JDK types and make no node.
+patterns: []

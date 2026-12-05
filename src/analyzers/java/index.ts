@@ -7,9 +7,10 @@ import { diagnostic, syntaxDiagnostics } from '../shared/evidence';
 import { byPath } from '../shared/ids';
 import { emptyModel, safeAnalyze } from '../shared/model';
 import { getParser } from '../shared/tree-sitter';
-import { classDiagram, dependencyDiagram, packageDiagram } from './build';
+import { classDiagram, dependencyDiagram, packageDiagram, visibleTypes } from './build';
 import { collectTypes } from './collect';
 import type { JavaOptions } from './members';
+import { detectPatterns } from './patterns';
 import { Resolver } from './resolve';
 
 const kinds: DiagramKind[] = ['java.class', 'java.package', 'java.dependency'];
@@ -71,6 +72,7 @@ async function run(files: SourceFile[], kind: DiagramKind, opts: AnalyzeOptions)
         : kind === 'java.dependency'
           ? dependencyDiagram(unique, res, javaOpts)
           : classDiagram(unique, res, javaOpts);
+    if (kind === 'java.class') model.patterns = detectPatterns(unique, visibleTypes(unique, javaOpts), res);
     model.diagnostics = [...diagnostics, ...res.diagnostics];
     return model;
   } finally {

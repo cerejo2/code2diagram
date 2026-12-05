@@ -42,3 +42,4 @@ notes: >-
   read as a Produto container, and Set<?> names no type. The comment inside List</* ... */ Produto> must
   not change the type text nor hide the relation. Caixa<T extends Produto> has a field of type T, which
   is a type variable and makes no edge; caixas.add(new Caixa<>(p)) makes caixas a composition.
+patterns: []
