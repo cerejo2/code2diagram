@@ -1,7 +1,7 @@
 {
   "name": "code2diagram",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.1",
   "description": "Turns Java, C, Bash and SQL code into editable diagrams that look hand-drawn, entirely in the browser.",
   "license": "MIT",
   "type": "module",
