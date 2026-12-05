@@ -137,11 +137,18 @@ async function graphLayout(input: LayoutInput, s: Strategy): Promise<Layout> {
   }
   const all = parts.length > 1 ? packComponents(parts, gap + 16) : (parts[0] ?? new Map<string, Rect>());
   snapAndNormalize(all, input.grid ?? GRID, PAD);
-  if (model.nodes.some((n) => n.kind === 'collaboration')) {
-    placeCollaborations(all, model, new Map(model.nodes.map((n) => [n.id, input.sizeOf(n.id)])), input.grid ?? GRID);
-    snapAndNormalize(all, input.grid ?? GRID, PAD);
-  }
-  return finish(input, s.name, all, { trunks: UML_KINDS.has(model.kind), policy: policyFor(model.kind) });
+  const opts = { trunks: UML_KINDS.has(model.kind), policy: policyFor(model.kind) };
+  if (!model.nodes.some((n) => n.kind === 'collaboration')) return finish(input, s.name, all, opts);
+  // Design patterns are drawn over the class diagram. The layout is ranked by its classes alone,
+  // routed without the ellipses, so turning patterns on keeps the same order of layouts.
+  const classes = {
+    ...model,
+    nodes: model.nodes.filter((n) => n.kind !== 'collaboration'),
+    edges: model.edges.filter((e) => e.kind !== 'binding'),
+  };
+  const score = finish({ ...input, model: classes }, s.name, new Map(all), opts).score;
+  placeCollaborations(all, model, new Map(model.nodes.map((n) => [n.id, input.sizeOf(n.id)])), input.grid ?? GRID);
+  return { ...finish(input, s.name, all, opts), score };
 }
 
 function polishRows(p: Placement, tree: ReadonlyMap<string, readonly string[]>, gap: number, layerGap: number): void {

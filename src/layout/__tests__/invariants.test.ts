@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyzerFor } from '../../analyzers';
 import { loadFixtures } from '../../bench/fixtures';
+import { withPatterns } from '../../model/patterns';
 import type { DiagramModel } from '../../model/types';
 import { prepareLayout } from '../../render';
 import { layoutCandidates } from '../candidates';
@@ -87,5 +88,29 @@ describe.each(all)('$tag', ({ model }) => {
     const a = await layoutsOf(model);
     const b = await layoutsOf(model);
     expect(JSON.stringify(b)).toBe(JSON.stringify(a));
+  });
+});
+
+// Design patterns are drawn on top of a class diagram: turning them on keeps the same layouts,
+// in the same order, with every class where it was.
+const withShownPatterns = all
+  .map((c) => ({ ...c, drawn: withPatterns(c.model, 'pt') }))
+  .filter((c) => c.drawn !== c.model);
+
+describe('design patterns on top of a class diagram', () => {
+  it('there is at least one public case', () => expect(withShownPatterns.length).toBeGreaterThan(0));
+
+  it.each(withShownPatterns)('$tag keeps the layouts and the classes in place', async ({ model, drawn }) => {
+    const off = await layoutsOf(model);
+    const on = await layoutsOf(drawn);
+    expect(on.map((l) => l.strategy)).toEqual(off.map((l) => l.strategy));
+    off.forEach((l, i) => {
+      for (const [id, r] of Object.entries(l.nodes))
+        expect({ id, ...on[i]!.nodes[id] }).toMatchObject({ id, x: r.x, y: r.y });
+    });
+    // Every ellipse is placed, off every class.
+    const ellipses = drawn.nodes.filter((n) => n.kind === 'collaboration').map((n) => on[0]!.nodes[n.id]!);
+    expect(ellipses.every(Boolean)).toBe(true);
+    for (const e of ellipses) for (const n of model.nodes) expect(rectsOverlap(e, on[0]!.nodes[n.id]!)).toBe(false);
   });
 });

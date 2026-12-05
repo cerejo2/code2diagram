@@ -1,10 +1,13 @@
 // Design pattern collaborations (dashed ellipses) are placed after the
-// classes, so turning patterns on never moves a class. Each ellipse goes to
+// classes and only right of or below the drawing's top-left corner, so the
+// drawing is never shifted and turning patterns on never moves a class
+// (classes the user dragged keep their place next to the others). Each ellipse goes to
 // the free spot nearest to the classes it binds, as a person would pencil it
 // into the gap between them, and away from spots where its lines would cut
 // through another class or cross the diagram's own lines.
 import type { DiagramModel } from '../model/types';
 import type { Placement } from './polish';
+import { snapUp } from './geometry';
 import type { Point, Rect, Size } from './types';
 
 const MARGIN = 24;
@@ -57,7 +60,8 @@ export function placeCollaborations(
     if (e.kind !== 'binding' && a && b && e.from.node !== e.to.node) lines.push([centre(a), centre(b)]);
   }
   for (const c of collabs) {
-    const size = sizes.get(c.id) ?? { width: 120, height: 48 };
+    const raw = sizes.get(c.id) ?? { width: 120, height: 48 };
+    const size = { width: snapUp(raw.width, grid), height: snapUp(raw.height, grid) };
     const ids = new Set(model.edges.filter((e) => e.kind === 'binding' && e.from.node === c.id).map((e) => e.to.node));
     const parts = [...ids].map((id) => p.get(id)).filter((r): r is Rect => !!r);
     const placed = [...p.values()];
@@ -111,7 +115,7 @@ export function placeCollaborations(
             width: size.width,
             height: size.height,
           };
-          if (placed.some((q) => overlaps(r, q, MARGIN))) continue;
+          if (r.x < box.x || r.y < box.y || placed.some((q) => overlaps(r, q, MARGIN))) continue;
           const c2 = cost(r);
           if (!best || c2 < best.c) best = { r, c: c2 };
         }
