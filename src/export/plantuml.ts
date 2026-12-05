@@ -26,6 +26,9 @@ export function toPlantUml({ model, title, notes = [] }: TextExportInput): strin
   if (title) out.push(`title ${line(title)}`);
   if (UML_KINDS.has(model.kind)) {
     out.push('hide empty members', 'skinparam classAttributeIconSize 0');
+    // Design patterns are UML collaborations: PlantUML draws them as use-case ovals in a class diagram.
+    if (model.nodes.some((n) => n.kind === 'collaboration'))
+      out.push('allowmixing', 'skinparam usecaseBorderStyle<<pattern>> dashed', 'hide <<pattern>> stereotype');
     for (const n of model.nodes) out.push(...classifier(n, al.get(n.id)!));
     for (const e of liveEdges(model)) out.push(umlEdge(e, al));
   } else if (ER_KINDS.has(model.kind)) {
@@ -48,6 +51,7 @@ export function toPlantUml({ model, title, notes = [] }: TextExportInput): strin
 }
 
 function classifier(n: DiagramNode, a: string): string[] {
+  if (n.kind === 'collaboration') return [`usecase ${q(shown(n))} as ${a} <<pattern>>`];
   const st = (n.stereotypes ?? []).filter((s) => !['interface', 'abstract', 'enumeration'].includes(s));
   const keyword =
     n.kind === 'interface'
@@ -93,6 +97,8 @@ function umlEdge(e: DiagramEdge, al: Map<string, string>): string {
     }
     case 'nesting':
       return `${t} +-- ${f}`;
+    case 'binding':
+      return `${f} ..${tl} ${t}`;
     case 'dependency':
     case 'uses':
       return `${f} ..> ${t}${label}`;

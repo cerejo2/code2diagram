@@ -45,7 +45,9 @@ function classDiagram(model: DiagramModel, notes: NonNullable<TextExportInput['n
           ? 'abstract'
           : n.kind === 'enum' || n.kind === 'c-enum'
             ? 'enumeration'
-            : n.stereotypes?.[0];
+            : n.kind === 'collaboration'
+              ? 'collaboration'
+              : n.stereotypes?.[0];
     if (st) out.push(`  <<${member(st)}>> ${a}`);
     for (const m of n.attributes ?? []) out.push(`  ${a} : ${member(attribute(m))}${suffix(m)}`);
     for (const m of n.operations ?? []) out.push(`  ${a} : ${member(operation(m))}${suffix(m)}`);
@@ -83,6 +85,8 @@ function umlEdge(e: DiagramEdge, al: Map<string, string>): string {
       return `${f} ..> ${t}${label}`;
     case 'nesting':
       return `${t} -- ${f} : nested`;
+    case 'binding':
+      return `${f} ..${card(e.to.role)} ${t}`;
     default: {
       const arrow = e.to.navigable ? '-->' : '--';
       return `${f}${card(e.from.role, e.from.multiplicity)} ${arrow}${card(e.to.role, e.to.multiplicity)} ${t}${label}`;

@@ -132,7 +132,25 @@ export function toDrawio({ model, layout, scene, theme, title, notes = [] }: Dra
     if (!box) continue;
     const id = ids.get(n.id)!;
     const paint = paintOf(scene, n.id, theme);
-    if (uml || table) cells.push(...stacked(n, id, box, paint, base, theme, table));
+    if (n.kind === 'collaboration')
+      // A design pattern: the UML collaboration, a dashed ellipse with the pattern's name.
+      cells.push({
+        id,
+        value: shown(n),
+        style: style({
+          ellipse: true,
+          dashed: 1,
+          dashPattern: '7 5',
+          fillColor: theme.background,
+          strokeColor: paint.stroke,
+          ...base,
+          fontSize: theme.size.name,
+        }),
+        parent: '1',
+        vertex: true,
+        geo: box,
+      });
+    else if (uml || table) cells.push(...stacked(n, id, box, paint, base, theme, table));
     else if (model.kind === 'sql.relational') cells.push(...relational(n, id, box, paint, base, theme, columnCell));
     else
       cells.push({
@@ -365,6 +383,8 @@ function edgeStyle(e: DiagramEdge, kind: DiagramModel['kind']): Style {
       return { endArrow: 'open', startArrow: 'none', dashed: 1, dashPattern: '6 5' };
     case 'nesting':
       return { endArrow: 'circlePlus', endFill: 0, startArrow: 'none' };
+    case 'binding':
+      return { endArrow: 'none', startArrow: 'none', dashed: 1, dashPattern: '4 4' };
     case 'include':
     case 'source':
       return { endArrow: 'open', startArrow: 'none' };
