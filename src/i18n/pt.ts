@@ -1,11 +1,11 @@
 // Portuguese (Portugal): the reference dictionary. English must have every key.
 export const pt = {
-  'app.title': 'Esquadro',
+  'app.title': 'Code2Diagram',
   'skip.main': 'Saltar para o conteúdo',
   'nav.app': 'Desenhar',
   'nav.accuracy': 'Precisão',
   'nav.about': 'Sobre',
-  'nav.home': 'Esquadro, início',
+  'nav.home': 'Code2Diagram, início',
   'ui.theme.dark': 'Mudar para tema escuro',
   'ui.theme.light': 'Mudar para tema claro',
   'ui.language': 'Idioma',
@@ -97,8 +97,8 @@ export const pt = {
   'input.err.network': 'Não consegui ligar ao GitHub.',
   'input.err.too-big': 'O repositório passa os limites. Escolhe uma subpasta (/tree/ramo/pasta) ou usa o .zip.',
   'input.err.zip': 'Não consegui abrir este .zip.',
-  'input.err.json': 'Este ficheiro não é um diagrama exportado pelo Esquadro.',
-  'input.err.jsonVersion': 'Este diagrama foi guardado por uma versão mais recente do Esquadro.',
+  'input.err.json': 'Este ficheiro não é um diagrama exportado pelo Code2Diagram.',
+  'input.err.jsonVersion': 'Este diagrama foi guardado por uma versão mais recente do Code2Diagram.',
 
   'choose.title': 'Escolhe o diagrama',
   'choose.files': '{n} ficheiro|{n} ficheiros',
@@ -157,13 +157,13 @@ export const pt = {
   'export.f.drawio': 'draw.io',
   'export.f.plantuml': 'PlantUML',
   'export.f.mermaid': 'Mermaid',
-  'export.f.json': 'Esquadro (JSON)',
+  'export.f.json': 'Code2Diagram (JSON)',
   'export.d.svg': 'Vetorial, igual ao ecrã. Para relatórios e para a web.',
   'export.d.png': 'Imagem a 1×, 2× ou 4×, para colar em qualquer lado.',
   'export.d.drawio': 'Para continuar a editar no draw.io, com as formas UML e ER do próprio draw.io.',
   'export.d.plantuml': 'Texto PlantUML. O PlantUML volta a fazer a disposição.',
   'export.d.mermaid': 'Texto Mermaid, para README e Markdown. O Mermaid volta a fazer a disposição.',
-  'export.d.json': 'Modelo e posições. O Esquadro volta a abri-lo; não leva o código.',
+  'export.d.json': 'Modelo e posições. O Code2Diagram volta a abri-lo; não leva o código.',
   'export.scale': 'Escala',
   'export.transparent': 'Fundo transparente',
   'export.preview': 'Pré-visualização',
@@ -272,9 +272,9 @@ export const pt = {
   'accuracy.generated': 'Medido a {date}.',
   'accuracy.error': 'Não consegui ler os números.',
 
-  'about.title': 'Sobre o Esquadro',
+  'about.title': 'Sobre o Code2Diagram',
   'about.lead':
-    'O Esquadro lê código Java, C, Bash e SQL e desenha os diagramas que se pedem nas aulas, com o cuidado de quem os faz à mão. Depois, o diagrama é teu: arrasta, renomeia, muda tipos de ligação.',
+    'O Code2Diagram lê código Java, C, Bash e SQL e desenha os diagramas que se pedem nas aulas, com o cuidado de quem os faz à mão. Depois, o diagrama é teu: arrasta, renomeia, muda tipos de ligação.',
   'about.privacy.title': 'Privacidade',
   'about.privacy.body':
     'Não há servidor nem analytics. O código é lido e analisado no teu browser, num Web Worker. Os projetos abertos ficam guardados só neste browser (IndexedDB), para os poderes retomar.',

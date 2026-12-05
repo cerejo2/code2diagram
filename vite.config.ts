@@ -3,11 +3,11 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-// The site is served from https://cerejo2.github.io/esquadro-diagrams/,
+// The site is served from https://cerejo2.github.io/code2diagram/,
 // so every asset URL needs that prefix in production builds and in
 // `vite preview`, which must serve the build exactly as Pages will.
 export default defineConfig(({ command, isPreview }) => ({
-  base: command === 'build' || isPreview ? '/esquadro-diagrams/' : '/',
+  base: command === 'build' || isPreview ? '/code2diagram/' : '/',
   plugins: [react()],
   // The engine worker is a module worker (tree-sitter and ELK are imported lazily inside it).
   worker: { format: 'es' },

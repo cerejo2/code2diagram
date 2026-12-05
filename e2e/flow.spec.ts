@@ -97,8 +97,8 @@ test('exports Mermaid that Mermaid renders, a 2x PNG, draw.io, and JSON the app 
   expect(await readFile(drawio.path, 'utf8')).toContain('<mxfile');
 
   // JSON, reopened through the input screen.
-  const json = await exportFile(page, /^Esquadro/);
-  expect(json.name).toBe('festival-java-class.esquadro.json');
+  const json = await exportFile(page, /^Code2Diagram/);
+  expect(json.name).toBe('festival-java-class.code2diagram.json');
   await page.goto('./#/app');
   // Downloads are saved under a temporary name; give the file its real one.
   await page.getByLabel('Escolher ficheiros ou .zip').setInputFiles({

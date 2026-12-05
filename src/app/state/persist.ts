@@ -22,7 +22,7 @@ export interface StoredProject {
   source: ProjectSource;
   files: SourceFile[];
   skipped: Skipped[];
-  /** A diagram reopened from an Esquadro JSON file: its model, without the code. */
+  /** A diagram reopened from an Code2Diagram JSON file: its model, without the code. */
   models?: Partial<Record<DiagramKind, DiagramModel>>;
 }
 
@@ -35,7 +35,7 @@ function db() {
     stores =
       typeof indexedDB === 'undefined'
         ? null
-        : { projects: idbStore('esquadro-projects', 'projects'), meta: idbStore('esquadro-meta', 'meta') };
+        : { projects: idbStore('code2diagram-projects', 'projects'), meta: idbStore('code2diagram-meta', 'meta') };
   } catch {
     stores = null;
   }

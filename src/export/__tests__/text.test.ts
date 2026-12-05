@@ -64,9 +64,7 @@ describe('JSON export', () => {
   it('rejects other files with a reason', () => {
     expect(() => parseDiagramFile('{')).toThrow('json');
     expect(() => parseDiagramFile('{"a":1}')).toThrow('format');
-    expect(() => parseDiagramFile('{"format":"esquadro-diagram","version":99}')).toThrow('version');
-    expect(() => parseDiagramFile('{"format":"esquadro-diagram","version":1,"model":{"lang":"java"}}')).toThrow(
-      'model',
-    );
+    expect(() => parseDiagramFile('{"format":"code2diagram","version":99}')).toThrow('version');
+    expect(() => parseDiagramFile('{"format":"code2diagram","version":1,"model":{"lang":"java"}}')).toThrow('model');
   });
 });

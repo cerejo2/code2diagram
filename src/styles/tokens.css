@@ -1,5 +1,5 @@
 /*
- * Esquadro design tokens: "technical paper".
+ * Code2Diagram design tokens: "technical paper".
  * Names follow the design-system token compiler (--color-*, --font-*, --space-*).
  * The values are the chosen direction (paper, drafting ink, one marker accent),
  * not the generator's first suggestion. Diagram themes live in src/render/themes

@@ -1,12 +1,12 @@
 import type { Dict } from './pt';
 
 export const en: Dict = {
-  'app.title': 'Esquadro',
+  'app.title': 'Code2Diagram',
   'skip.main': 'Skip to content',
   'nav.app': 'Draw',
   'nav.accuracy': 'Accuracy',
   'nav.about': 'About',
-  'nav.home': 'Esquadro, home',
+  'nav.home': 'Code2Diagram, home',
   'ui.theme.dark': 'Switch to dark theme',
   'ui.theme.light': 'Switch to light theme',
   'ui.language': 'Language',
@@ -97,8 +97,8 @@ export const en: Dict = {
   'input.err.network': 'Could not reach GitHub.',
   'input.err.too-big': 'The repository is over the limits. Pick a folder (/tree/branch/folder) or use the .zip.',
   'input.err.zip': 'Could not open this .zip.',
-  'input.err.json': 'This file is not a diagram exported by Esquadro.',
-  'input.err.jsonVersion': 'This diagram was saved by a newer version of Esquadro.',
+  'input.err.json': 'This file is not a diagram exported by Code2Diagram.',
+  'input.err.jsonVersion': 'This diagram was saved by a newer version of Code2Diagram.',
 
   'choose.title': 'Choose a diagram',
   'choose.files': '{n} file|{n} files',
@@ -157,13 +157,13 @@ export const en: Dict = {
   'export.f.drawio': 'draw.io',
   'export.f.plantuml': 'PlantUML',
   'export.f.mermaid': 'Mermaid',
-  'export.f.json': 'Esquadro (JSON)',
+  'export.f.json': 'Code2Diagram (JSON)',
   'export.d.svg': 'Vector, exactly as on screen. For reports and the web.',
   'export.d.png': 'Image at 1×, 2× or 4×, to paste anywhere.',
   'export.d.drawio': "To keep editing in draw.io, with draw.io's own UML and ER shapes.",
   'export.d.plantuml': 'PlantUML text. PlantUML lays it out again.',
   'export.d.mermaid': 'Mermaid text, for READMEs and Markdown. Mermaid lays it out again.',
-  'export.d.json': 'Model and positions. Esquadro opens it again; the code is not included.',
+  'export.d.json': 'Model and positions. Code2Diagram opens it again; the code is not included.',
   'export.scale': 'Scale',
   'export.transparent': 'Transparent background',
   'export.preview': 'Preview',
@@ -272,9 +272,9 @@ export const en: Dict = {
   'accuracy.generated': 'Measured on {date}.',
   'accuracy.error': 'Could not read the numbers.',
 
-  'about.title': 'About Esquadro',
+  'about.title': 'About Code2Diagram',
   'about.lead':
-    'Esquadro reads Java, C, Bash and SQL code and draws the diagrams courses ask for, with the care of someone drawing them by hand. Then the diagram is yours: drag, rename, change link kinds.',
+    'Code2Diagram reads Java, C, Bash and SQL code and draws the diagrams courses ask for, with the care of someone drawing them by hand. Then the diagram is yours: drag, rename, change link kinds.',
   'about.privacy.title': 'Privacy',
   'about.privacy.body':
     'There is no server and no analytics. Code is read and analysed in your browser, in a Web Worker. Open projects are kept only in this browser (IndexedDB) so you can pick them up again.',

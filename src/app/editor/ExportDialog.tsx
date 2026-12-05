@@ -7,7 +7,7 @@ import { Check, Close, Copy, Download } from '../ui/icons';
 
 const FORMATS: Format[] = ['svg', 'png', 'drawio', 'plantuml', 'mermaid', 'json'];
 const SCALES = [1, 2, 4];
-const PREF = 'esquadro.export';
+const PREF = 'code2diagram.export';
 
 interface Prefs {
   format: Format;

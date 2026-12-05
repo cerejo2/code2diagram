@@ -9,7 +9,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: `http://localhost:${PORT}/esquadro-diagrams/`,
+    baseURL: `http://localhost:${PORT}/code2diagram/`,
     locale: 'pt-PT',
     reducedMotion: 'reduce',
     trace: 'retain-on-failure',
@@ -17,7 +17,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/esquadro-diagrams/`,
+    url: `http://localhost:${PORT}/code2diagram/`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },

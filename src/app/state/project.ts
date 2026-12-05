@@ -114,7 +114,7 @@ function fromModels(stored: StoredProject): Project {
   };
 }
 
-/** Opens an Esquadro JSON file as a project of its own, with its edits saved for its diagram. */
+/** Opens an Code2Diagram JSON file as a project of its own, with its edits saved for its diagram. */
 export async function createDiagramProject(file: DiagramFile): Promise<Project> {
   const stored: StoredProject = {
     id: newId(),

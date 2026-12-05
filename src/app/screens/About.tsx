@@ -33,8 +33,8 @@ export function About() {
         <h2>{t('about.code.title')}</h2>
         <p>
           {t('about.code.body')}{' '}
-          <a href="https://github.com/cerejo2/esquadro-diagrams" rel="noopener">
-            github.com/cerejo2/esquadro-diagrams
+          <a href="https://github.com/cerejo2/code2diagram" rel="noopener">
+            github.com/cerejo2/code2diagram
           </a>
         </p>
       </section>

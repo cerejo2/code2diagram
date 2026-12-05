@@ -49,7 +49,7 @@ export function Landing() {
       <Numbers />
       <footer className="foot-line">
         <span>{t('landing.footer')}</span>
-        <a href="https://github.com/cerejo2/esquadro-diagrams" rel="noopener">
+        <a href="https://github.com/cerejo2/code2diagram" rel="noopener">
           GitHub
         </a>
         <a href="#/precisao">{t('nav.accuracy')}</a>

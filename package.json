@@ -1,5 +1,5 @@
 {
-  "name": "esquadro-diagrams",
+  "name": "code2diagram",
   "private": true,
   "version": "0.0.0",
   "description": "Turns Java, C, Bash and SQL code into editable diagrams that look hand-drawn, entirely in the browser.",

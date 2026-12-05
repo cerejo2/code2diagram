@@ -43,9 +43,9 @@ export function App() {
       <header className="bar">
         <a className="brand" href="#/" aria-label={t('nav.home')}>
           <Mark />
-          <span>Esquadro</span>
+          <span>Code2Diagram</span>
         </a>
-        <nav className="nav" aria-label="Esquadro">
+        <nav className="nav" aria-label="Code2Diagram">
           {NAV.map((n) => (
             <a key={n.href} href={n.href} aria-current={n.pages.includes(route.page) ? 'page' : undefined}>
               {t(n.key)}
@@ -97,7 +97,7 @@ function UiThemeToggle() {
     setDark(next);
     document.documentElement.dataset.theme = next ? 'dark' : 'light';
     try {
-      localStorage.setItem('esquadro.ui-theme', next ? 'dark' : 'light');
+      localStorage.setItem('code2diagram.ui-theme', next ? 'dark' : 'light');
     } catch {
       /* private mode: the choice lasts for this visit */
     }

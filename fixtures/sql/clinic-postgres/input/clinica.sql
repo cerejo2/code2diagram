@@ -1,4 +1,4 @@
--- A small clinic, written for Esquadro's fixtures (PostgreSQL 16).
+-- A small clinic, written for Code2Diagram's fixtures (PostgreSQL 16).
 -- Staff specialise into doctors and nurses; an appointment only exists
 -- for a given patient and is numbered within that patient (weak entity).
 

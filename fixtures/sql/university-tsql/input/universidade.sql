@@ -1,5 +1,5 @@
 /*
-  A small university, written for Esquadro's fixtures (T-SQL, SQL Server).
+  A small university, written for Code2Diagram's fixtures (T-SQL, SQL Server).
   Students enrol in course units; every unit has a lecturer in charge,
   and lecturers may have a coordinator who is also a lecturer.
 */

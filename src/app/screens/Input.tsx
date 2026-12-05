@@ -54,7 +54,7 @@ export function Input() {
     }
   };
 
-  /** An Esquadro diagram file opens straight in the editor. */
+  /** An Code2Diagram diagram file opens straight in the editor. */
   const openDiagram = async (file: File) => {
     setError(null);
     setBusy({ text: t('input.readingLocal') });

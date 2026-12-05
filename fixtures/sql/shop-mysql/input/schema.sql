@@ -1,4 +1,4 @@
--- A small online shop, written for Esquadro's fixtures (MySQL 8).
+-- A small online shop, written for Code2Diagram's fixtures (MySQL 8).
 -- Foreign keys are added at the end with ALTER TABLE, as dump tools do.
 
 SET NAMES utf8mb4;

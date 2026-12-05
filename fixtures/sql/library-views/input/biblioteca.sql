@@ -1,4 +1,4 @@
--- A small library, written for Esquadro's fixtures (T-SQL in the old style:
+-- A small library, written for Code2Diagram's fixtures (T-SQL in the old style:
 -- no semicolons, statements separated only by new lines and GO).
 
 IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'lib')

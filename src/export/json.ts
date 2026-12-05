@@ -1,4 +1,4 @@
-// The Esquadro diagram file: the analysed model and the user's edits, with
+// The Code2Diagram diagram file: the analysed model and the user's edits, with
 // every box's position written down so the drawing reopens exactly as it was
 // even if a later version lays it out differently. The source code is not in it.
 import { DEFAULT_FILTERS, emptyEdits, type Edits } from '../app/state/edits';
@@ -7,7 +7,7 @@ import type { DiagramKind, DiagramModel, Lang } from '../model/types';
 import type { Point, Rect } from '../layout/types';
 import { THEMES, type ThemeId } from '../render/themes';
 
-export const FORMAT = 'esquadro-diagram';
+export const FORMAT = 'code2diagram';
 export const VERSION = 1;
 
 export interface DiagramFile {

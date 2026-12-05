@@ -1,6 +1,6 @@
 # Architecture
 
-Esquadro is a static web app. All analysis and layout run in the browser; there is no backend and no analytics.
+Code2Diagram is a static web app. All analysis and layout run in the browser; there is no backend and no analytics.
 
 ## Pipeline
 
@@ -144,7 +144,7 @@ The hero runs the real engine on a public example; nothing in it is a picture. `
 - **PNG** draws that SVG on a canvas at 1×, 2× or 4×, capped at 16 384 px a side and 120 M pixels (browsers refuse larger canvases), and says so when it had to scale down.
 - **draw.io** is uncompressed mxGraph XML built from the layout and the scene, not from the SVG, so it can be edited there: classes and tables are swimlane containers with one text cell per member, ER ends use draw.io's own `ERzeroToMany`/`ERmandOne` markers, Chen uses its rhombus and (double) ellipse shapes, flowcharts its terminator, decision and process shapes. Line routes keep their waypoints; labels are child cells of the line. Checked by opening the files in app.diagrams.net.
 - **PlantUML** and **Mermaid** are generated from the model: class diagrams with members and UML arrows, ER with keys and crow's-foot ends, Chen with `@startchen`, the graph kinds as flowcharts. Every public fixture's Mermaid is parsed by Mermaid itself in a test (jsdom), and the end-to-end test renders one with the real library.
-- **JSON** (`.esquadro.json`) holds the analysed model, the edits and the box positions, with a format name and version; it holds no source code. Opening one in the input screen reopens the diagram as it was; with no code behind it, the filters that would need a new analysis are hidden.
+- **JSON** (`.code2diagram.json`) holds the analysed model, the edits and the box positions, with a format name and version; it holds no source code. Opening one in the input screen reopens the diagram as it was; with no code behind it, the filters that would need a new analysis are hidden.
 
 ## Languages
 
@@ -175,6 +175,6 @@ See `docs/fixtures.md`. `src/bench/compare.ts` scores a model against an `expect
 
 ## Hosting
 
-GitHub Pages at `https://cerejo2.github.io/esquadro-diagrams/`, deployed by `.github/workflows/deploy.yml` on every push to `main`; `ci.yml` runs lint, format check, typecheck, tests, build and the end-to-end test. Vite's `base` is `/esquadro-diagrams/` in production builds and in `vite preview` (so the preview serves the build exactly as Pages does) and `/` in the dev server. The app uses hash routes so Pages never has to rewrite URLs.
+GitHub Pages at `https://cerejo2.github.io/code2diagram/`, deployed by `.github/workflows/deploy.yml` on every push to `main`; `ci.yml` runs lint, format check, typecheck, tests, build and the end-to-end test. Vite's `base` is `/code2diagram/` in production builds and in `vite preview` (so the preview serves the build exactly as Pages does) and `/` in the dev server. The app uses hash routes so Pages never has to rewrite URLs.
 
 Input files are decoded by BOM (`src/io/decode.ts`): UTF-8, UTF-8 with BOM, and UTF-16 LE/BE, because SQL Server Management Studio saves scripts as UTF-16. Files with NUL bytes and no BOM are treated as binary and skipped.

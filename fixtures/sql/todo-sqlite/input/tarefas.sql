@@ -1,4 +1,4 @@
--- A to-do list app, written for Esquadro's fixtures (SQLite 3).
+-- A to-do list app, written for Code2Diagram's fixtures (SQLite 3).
 PRAGMA foreign_keys = ON;
 
 BEGIN TRANSACTION;

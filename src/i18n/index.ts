@@ -10,7 +10,7 @@ const dicts: Record<Locale, Dict> = { pt, en };
 
 function initial(): Locale {
   try {
-    const saved = localStorage.getItem('esquadro.locale');
+    const saved = localStorage.getItem('code2diagram.locale');
     if (saved === 'pt' || saved === 'en') return saved;
   } catch {
     /* storage blocked */
@@ -24,7 +24,7 @@ export function setLocale(l: Locale): void {
   localeStore.set(l);
   document.documentElement.lang = l === 'pt' ? 'pt-PT' : 'en';
   try {
-    localStorage.setItem('esquadro.locale', l);
+    localStorage.setItem('code2diagram.locale', l);
   } catch {
     /* storage blocked */
   }

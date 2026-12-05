@@ -7,7 +7,7 @@ import { loadFixtures, runFixture } from './fixtures';
 let root: string;
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), 'esquadro-fx-'));
+  root = await mkdtemp(join(tmpdir(), 'code2diagram-fx-'));
   const pub = join(root, 'fixtures', 'sql', 'tiny');
   await mkdir(join(pub, 'input', 'nested', 'node_modules'), { recursive: true });
   await writeFile(join(pub, 'input', 'schema.sql'), 'CREATE TABLE T (id INT PRIMARY KEY);\n');

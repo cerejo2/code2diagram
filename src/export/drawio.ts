@@ -279,8 +279,8 @@ export function toDrawio({ model, layout, scene, theme, title, notes = [] }: Dra
 
   const name = xml(title ?? model.title ?? model.kind);
   return [
-    `<mxfile host="Esquadro" type="device">`,
-    `<diagram id="esquadro" name="${name}">`,
+    `<mxfile host="Code2Diagram" type="device">`,
+    `<diagram id="code2diagram" name="${name}">`,
     `<mxGraphModel dx="0" dy="0" grid="1" gridSize="8" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="${Math.ceil(scene.width)}" pageHeight="${Math.ceil(scene.height)}" math="0" shadow="0" background="${xml(theme.background)}">`,
     '<root><mxCell id="0"/><mxCell id="1" parent="0"/>',
     ...cells.map(cellXml),

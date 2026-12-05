@@ -54,7 +54,7 @@ const EXT: Record<Format, string> = {
   drawio: 'drawio',
   plantuml: 'puml',
   mermaid: 'mmd',
-  json: 'esquadro.json',
+  json: 'code2diagram.json',
 };
 
 const MIME: Record<Format, string> = {

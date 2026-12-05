@@ -1,10 +1,10 @@
-# Esquadro
+# Code2Diagram
 
-Esquadro reads Java, C, Bash and SQL code and draws the diagrams you would draw by hand for a course or a code review: UML class diagrams, relational schemas, Chen ER, SQL Server database diagrams, call graphs and ISO 5807 flowcharts. Every arrow points to the line of code behind it, and the drawing stays editable: drag boxes, rename, hide, retype a link, add notes, export.
+Code2Diagram reads Java, C, Bash and SQL code and draws the diagrams you would draw by hand for a course or a code review: UML class diagrams, relational schemas, Chen ER, SQL Server database diagrams, call graphs and ISO 5807 flowcharts. Every arrow points to the line of code behind it, and the drawing stays editable: drag boxes, rename, hide, retype a link, add notes, export.
 
 It runs entirely in the browser. The code you open is parsed on your machine and never sent anywhere.
 
-**Try it:** https://cerejo2.github.io/esquadro-diagrams/
+**Try it:** https://cerejo2.github.io/code2diagram/
 
 ![Opening an example, picking the class diagram, switching to the hand-drawn theme and dragging a class](docs/media/demo.gif)
 
@@ -63,7 +63,7 @@ Ten patterns are detected from the structure of the code. The editor draws the s
 
 ## Accuracy
 
-The analyzers are scored against reference diagrams with `npm run bench`. Public cases are examples written for this project; private cases are course material (lab statements, teachers' diagrams, my own coursework) that stays out of the repository. Only the aggregate numbers are published, here and on the [accuracy page](https://cerejo2.github.io/esquadro-diagrams/#/precisao).
+The analyzers are scored against reference diagrams with `npm run bench`. Public cases are examples written for this project; private cases are course material (lab statements, teachers' diagrams, my own coursework) that stays out of the repository. Only the aggregate numbers are published, here and on the [accuracy page](https://cerejo2.github.io/code2diagram/#/precisao).
 
 | Language | Cases (public + private) | Elements | Links (strict) | Links (relaxed) | Members |
 | -------- | ------------------------ | -------- | -------------- | --------------- | ------- |

@@ -15,7 +15,7 @@ import './app/landing.css';
 // The UI theme: the visitor's last choice, else the system's.
 let saved: string | null = null;
 try {
-  saved = localStorage.getItem('esquadro.ui-theme');
+  saved = localStorage.getItem('code2diagram.ui-theme');
 } catch {
   /* storage blocked */
 }
