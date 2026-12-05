@@ -47,6 +47,20 @@ describe('JSON export', () => {
     expect(file.edits.positions[model.nodes[1]?.id ?? model.nodes[0]!.id]).toBeDefined();
   });
 
+  it('drops a design pattern list it cannot read', () => {
+    const { model } = cases.find((c) => c.model.patterns?.length)!;
+    const file = (patterns: unknown) =>
+      parseDiagramFile(
+        JSON.stringify({
+          ...JSON.parse(toJson({ name: 'p', model, edits: emptyEdits(), theme: 'vp', boxes: {} })),
+          model: { ...model, patterns },
+        }),
+      );
+    expect(file(model.patterns).model.patterns).toEqual(model.patterns);
+    expect(file([{ id: 'x', pattern: 'visitor', roles: [], evidence: [] }]).model.patterns).toBeUndefined();
+    expect(file('nope').model.patterns).toBeUndefined();
+  });
+
   it('rejects other files with a reason', () => {
     expect(() => parseDiagramFile('{')).toThrow('json');
     expect(() => parseDiagramFile('{"a":1}')).toThrow('format');

@@ -2,7 +2,7 @@
 // every box's position written down so the drawing reopens exactly as it was
 // even if a later version lays it out differently. The source code is not in it.
 import { DEFAULT_FILTERS, emptyEdits, type Edits } from '../app/state/edits';
-import { DIAGRAM_KINDS, EDGE_KINDS, LANGS, NODE_KINDS } from '../model/kinds';
+import { DIAGRAM_KINDS, EDGE_KINDS, LANGS, NODE_KINDS, PATTERN_NAMES } from '../model/kinds';
 import type { DiagramKind, DiagramModel, Lang } from '../model/types';
 import type { Point, Rect } from '../layout/types';
 import { THEMES, type ThemeId } from '../render/themes';
@@ -81,7 +81,25 @@ export function parseDiagramFile(text: string): DiagramFile {
         isStr(e.to.node),
     );
   if (!okModel) throw new Error('model');
-  const model = { diagnostics: [], ...m } as unknown as DiagramModel;
+  // Design patterns are optional: a list this version cannot read is dropped, not trusted.
+  const okPatterns =
+    Array.isArray(m.patterns) &&
+    m.patterns.every(
+      (p) =>
+        isObj(p) &&
+        isStr(p.id) &&
+        (PATTERN_NAMES as readonly unknown[]).includes(p.pattern) &&
+        Array.isArray(p.roles) &&
+        p.roles.every((r) => isObj(r) && isStr(r.role) && isStr(r.node)) &&
+        Array.isArray(p.evidence) &&
+        p.evidence.every((e) => isObj(e) && isStr(e.rule)),
+    );
+  const { patterns: _, ...rest } = m;
+  const model = {
+    diagnostics: [],
+    ...rest,
+    ...(okPatterns ? { patterns: m.patterns } : {}),
+  } as unknown as DiagramModel;
   const e = isObj(raw.edits) ? raw.edits : {};
   const base = emptyEdits();
   const theme = isStr(raw.theme) && raw.theme in THEMES ? (raw.theme as ThemeId) : 'vp';
